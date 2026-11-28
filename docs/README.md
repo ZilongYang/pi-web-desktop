@@ -21,7 +21,7 @@
 | [PLAN-2026-11-28.md](PLAN-2026-11-28.md) | 内置 pi-web 0.18.0 → 0.19.0（SDK 1.6.1、Node 保持 24.22.3、壳 0.3.4-beta.2）的已批准并发布方案（v0.3.4-beta.2），含 /tmp 隔离环境的兼容性验证结论 | **不修改**：批准原文存档；实施后只在文末「事后补记」追加 |
 | [QA-2026-11-01.md](QA-2026-11-01.md) | 验收清单 + 每轮真机验证记录 + 回归修复记录 | **持续追加**：每次修 bug / 发版验证都在对应小节记结果 |
 | [BUG-2026-11-05-login-path-cache.md](BUG-2026-11-05-login-path-cache.md) | 登录 shell PATH 缓存陈旧导致 App 内全局命令消失：根因、证据、临时修复与根因修复方案（P0–P3） | **不修改**：留档；已追加 §11 实施记录（0.3.3-beta.1） |
-| [BUG-2026-11-08-ask-user-question-rpc-oneway.md](BUG-2026-11-08-ask-user-question-rpc-oneway.md) | `ask_user_question` 问卷在 App 内退化为 RPC 单向走查（无法回退改答案）：根因（宿主能力声明 ↔ pi-core 契约错配）、代码证据、方案 A/B/C/D、**同类插件审计**与 **宿主 mode=tui 可回滚实验** | **不修改**：留档；已追加 §11 实施记录（补丁 + 离线模拟 51/51，**待真机验收**）、§12 生态审计、§13 实验开关。脚本：`patch-rpiv-ask-user-question.mjs` / `verify-ask-user-question.mjs` / `check-extension-host-compat.mjs` / `patch-pi-web-tui-mode.mjs` |
+| [BUG-2026-11-08-ask-user-question-rpc-oneway.md](BUG-2026-11-08-ask-user-question-rpc-oneway.md) | `ask_user_question` 问卷在 App 内退化为 RPC 单向走查（无法回退改答案）：根因（宿主能力声明 ↔ pi-core 契约错配）、代码证据、方案 A/B/C/D、**同类插件审计**与 **宿主 mode=tui 可回滚实验** | **不修改**：留档；已追加 §11 实施记录（补丁 + 离线模拟 51/51，已真机验收）、§11.6（插件 2.16.0 覆盖补丁后于 2026-11-29 重打）、§12 生态审计、§13 实验开关。脚本：`patch-rpiv-ask-user-question.mjs` / `verify-ask-user-question.mjs` / `check-extension-host-compat.mjs` / `patch-pi-web-tui-mode.mjs` |
 | [RELEASE-CHECKLIST-0.2.0.md](RELEASE-CHECKLIST-0.2.0.md) | 每个版本的发版打勾清单（0.2.0 至最新） | **持续追加**：发一版加一节，不改历史 |
 
 ## 截图

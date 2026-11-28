@@ -21,20 +21,20 @@
  *   PI_AGENT_DIR=/some/agent node scripts/...                # 自定义 agent 目录
  *
  * 注意：插件装在 ~/.pi/agent/npm/node_modules 下，`pi update` / 重装扩展会覆盖
- * 补丁 —— 升级后重跑本脚本即可。补丁锚点钉在 2.15.0；版本变了会先警告，锚点
- * 找不到时直接报错退出，不会乱改文件。
+ * 补丁 —— 升级后重跑本脚本即可。补丁锚点钉在 2.16.0（2.15.0 / 2.16.0 这一段逐字
+ * 相同）；版本变了会先警告，锚点找不到时直接报错退出，不会乱改文件。
  */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const TARGET_VERSION = "2.15.0";
+const TARGET_VERSION = "2.16.0";
 const AGENT_DIR = process.env.PI_AGENT_DIR ?? path.join(os.homedir(), ".pi", "agent");
 const PLUGIN_DIR = path.join(AGENT_DIR, "npm", "node_modules", "@juicesharp", "rpiv-ask-user-question");
 const TARGET = path.join(PLUGIN_DIR, "ask-user-question.ts");
 const MARKER = "LOCAL PATCH (2026-11-08, BUG-2026-11-08-ask-user-question-rpc-oneway)";
 
-/** npm 2.15.0 原文（闸门那一段）。 */
+/** npm 2.15.0 / 2.16.0 原文（闸门那一段，两版逐字相同）。 */
 const ORIGINAL_BLOCK = `			// RPC hosts (VSCode pendant, ACP clients like Zed/Paseo — issue #78):
 			// ui.custom() cannot render there, but the select/input dialog
 			// sub-protocol works. Hosts that advertise ctx.mode (pi ≥0.79) route to

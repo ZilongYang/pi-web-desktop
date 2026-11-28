@@ -86,7 +86,7 @@
 | F21 | 更新通道（正式版 / 测试版 beta） | 0.3.0 |
 | F22 | 退出前一律确认 | 0.3.1 |
 | — | 取消 L3 + pi-web 升到 0.15.0 + 运行期定期检查 | 0.3.2 |
-| B5 | `ask_user_question` 在 App 内退化为「一题一个原生对话框」（不能回退改答案）：给插件 `@juicesharp/rpiv-ask-user-question` 打「TUI 路径」补丁，离线宿主模拟 51/51 通过；根因是 pi-core 契约缺能力协商 + pi-web 为超集宿主（附同类插件审计与宿主 mode=tui 可回滚实验）（[BUG 记录](docs/BUG-2026-11-08-ask-user-question-rpc-oneway.md)） | 插件 2.15.0 本地补丁（非 App 版本；待真机验收） |
+| B5 | `ask_user_question` 在 App 内退化为「一题一个原生对话框」（不能回退改答案）：给插件 `@juicesharp/rpiv-ask-user-question` 打「TUI 路径」补丁，离线宿主模拟 51/51 通过；根因是 pi-core 契约缺能力协商 + pi-web 为超集宿主（附同类插件审计与宿主 mode=tui 可回滚实验）（[BUG 记录](docs/BUG-2026-11-08-ask-user-question-rpc-oneway.md)） | 插件 2.15.0 / 2.16.0 本地补丁（非 App 版本；2.16.0 覆盖后已于 2026-11-29 重打，verify 51/51） |
 | — | 内置 pi-web 0.15.0 → **0.18.0**（pi SDK 1.6.0）+ Node 24.22.3；导出改用上游实现，删除 `scripts/patch-pi-web-export.mjs`（[PLAN](docs/PLAN-2026-11-25.md)） | 0.3.4-beta.1 |
 | — | 内置 pi-web 0.18.0 → **0.19.0**（pi SDK 1.6.1），Node 保持 24.22.3；0.19 的 `frame-ancestors 'self'` / `X-Frame-Options: SAMEORIGIN` 只限制被嵌入，壳是顶层加载不受影响（[PLAN](docs/PLAN-2026-11-28.md)） | 0.3.4-beta.2 |
 

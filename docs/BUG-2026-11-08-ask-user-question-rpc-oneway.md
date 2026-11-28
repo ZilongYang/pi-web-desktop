@@ -510,6 +510,22 @@ node scripts/patch-rpiv-ask-user-question.mjs --revert   # 还原成 npm 原版
 - 未向上游提 issue（§7.4）；本机补丁与上游修复不冲突，上游若采用"能力探测"写法，未来可去掉本补丁。
 - 数字键 / `n` 备注只在代码路径上覆盖，脚本未逐键断言。
 
+### 11.6 插件 2.16.0 覆盖补丁 → 重打（2026-11-29）
+
+**现象**：App 内 `ask_user_question` 又退回「一题一个原生对话框」（无标签栏、不能 Shift+Tab 回退、Esc 作废整份问卷），正是 §11.4 预警的那种情况。
+
+**根因**：插件从 **2.15.0 升到 2.16.0**（`~/.pi/agent/npm` 由 `pi` 管理，升级即覆盖补丁），补丁状态 `--check` = 2（未打）。
+
+**2.16.0 改了什么（逐行对比 npm 包）**：只加了 `herdr:blocked` 事件、`ctx.ui.custom()` 的 `blocked`（OSC 7501）选项、locale/transcript 文案；**`viaRpc` 闸门那一行逐字未变**，所以补丁语义仍然成立。实测 `ORIGINAL_BLOCK` 在 2.16.0 的 `ask-user-question.ts` 里恰好出现 1 次。
+
+**处理**：
+- `scripts/patch-rpiv-ask-user-question.mjs`：`TARGET_VERSION` `2.15.0` → `2.16.0`，同步两处注释（锚点原文未改）。
+- 重打补丁（幂等）→ `--check` 返回 0；`node scripts/verify-ask-user-question.mjs` → **51 passed, 0 failed**（含「真 RPC 宿主仍走原生对话框」「custom() 返回 undefined 时兜底」两条回归）。
+- 打补丁前把原版备份到 `/tmp/ask-user-question.ts.2.16.0.orig-backup`（sha256 前 16 位 `0e36031c28193d6e`）；`--revert` 仍可还原。
+- 生效需重启 App（扩展在模块加载期被读取），本次由子龙手动重启。
+
+**结论**：每次插件升级都会掉补丁，处理方式就是「bump `TARGET_VERSION` → 重打 → verify 51/51」。若以后插件升级频繁，再考虑 §7.2 的本地 fork 或把补丁状态并入 `check-extension-host-compat.mjs` 的只读审计。
+
 ---
 
 ## 12. 生态影响面：同类插件审计（2026-11-08）

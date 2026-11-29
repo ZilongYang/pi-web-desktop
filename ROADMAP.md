@@ -12,6 +12,7 @@
 - 仓库：<https://github.com/ZilongYang/pi-web-desktop>（MIT）
 - 最新正式版：**v0.3.3**（内置 pi-web **0.15.0** / pi SDK 1.5.0 / Node 22.23.4）
 - 测试通道最新：**v0.3.4-beta.3**（Pre-release；内置 pi-web **0.20.0** / pi SDK 1.7.0 / Node 24.22.3，子龙已验收）
+- 待发版：**v0.3.4**（壳版本号已升到 `0.3.4` 并重建、本机隔离实例验证通过，**等子龙本机验收**；计划 2026-11-30 10:00 发布正式版，尚未打 tag）
 - 平台：macOS 14+ arm64（Windows 代码路径已写、未验证；Linux 未做）
 
 ### 两条硬规则

@@ -307,7 +307,7 @@ mod tests {
 
     fn versions() -> crate::update::BundledVersions {
         crate::update::BundledVersions {
-            app: "0.3.4-beta.3".to_string(),
+            app: "0.3.4".to_string(),
             pi_web: "0.20.0".to_string(),
             pi_sdk: "1.7.0".to_string(),
             node: "24.22.3".to_string(),

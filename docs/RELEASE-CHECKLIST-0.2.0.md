@@ -286,8 +286,8 @@
 - [x] `cargo test` 28 项全过
 - [x] `tauri build --bundles app`（adhoc 签名，447.81 MiB）
 - [x] 本机安装隔离副本 `/Applications/Pi Web Desktop 0.3.4-beta.2 (pi-web 0.20.0).app`（端口 30342、配置目录 `com.zilong.piweb.desktop-034beta2-pw020`、`attach_policy: never`），不动正在用的正式版与已发布的 0.3.4-beta.2
-- [ ] `npm run smoke:app`（被单实例锁挡住：需先退出正在运行的 `Pi Web Desktop`）
-- [ ] 应用能启动并在主界面开会话（同上，待补做 + 截图）
+- [x] `npm run smoke:app` 通过（六项全绿；需先退出正在运行的 App，单实例锁按 bundle id 上锁）
+- [x] 应用能启动并在主界面开会话（隔离实例 30342；界面显示 web v0.20.0 · pi v1.7.0；0.20 新功能：文件行 `⋯` 菜单 + 新建文件夹内联输入框均响应）+ 截图存 `/tmp/piweb-0200-shots/`
 - [ ] 子龙本机验收
 - [ ] **tag 前**把四处壳版本号升到 `0.3.4-beta.3`（RELEASE-PROCESS §1 后缀递增）并重建
 - [ ] 提交 + push + tag `v0.3.4-beta.3`（本机验收通过后才允许；本次**未** push / tag / release）

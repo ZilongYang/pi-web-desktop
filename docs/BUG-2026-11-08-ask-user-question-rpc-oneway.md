@@ -526,6 +526,20 @@ node scripts/patch-rpiv-ask-user-question.mjs --revert   # 还原成 npm 原版
 
 **结论**：每次插件升级都会掉补丁，处理方式就是「bump `TARGET_VERSION` → 重打 → verify 51/51」。若以后插件升级频繁，再考虑 §7.2 的本地 fork 或把补丁状态并入 `check-extension-host-compat.mjs` 的只读审计。
 
+### 11.7 内置 pi-web 升 0.20.0（pi SDK 1.6.1 → 1.7.0）后的复验（2026-11-29）
+
+**改动面**：`sidecar.json` 的 `piWebVersion` `0.19.0` → `0.20.0`，侧车里的 `@earendil-works/*` 随之 `1.6.1` → **`1.7.0`**。插件本身（`@juicesharp/rpiv-ask-user-question` 2.16.0）装在 `~/.pi/agent/npm`，**不随侧车走**，本次升级没覆盖它。
+
+**结论：锚点无需改，补丁仍然生效。**
+
+| 检查 | 结果 |
+|---|---|
+| `node scripts/patch-rpiv-ask-user-question.mjs --check` | 退出码 **0**（已打补丁，插件 2.16.0）—— `ORIGINAL_BLOCK` / `PATCHED_BLOCK` 原文未动 |
+| `node scripts/verify-ask-user-question.mjs` | **51 passed, 0 failed**。脚本的模块别名指向本机 `pi` 安装目录（`~/.pi/agent/install/releases/1.7.0/node_modules`），本机 `pi` 已是 **1.7.0**，所以这一轮就是「插件在 SDK 1.7.0 下运行」的实测，覆盖 §5 的 7 个场景（TUI 路径、RPC 回归、`custom()` 返回 undefined 兜底、多选、preview） |
+| pi 1.7.0 是否动了扩展契约 | 1.7.0 唯一 breaking 是移除遥测（`/api/report-install`、`enableInstallTelemetry`、`PI_TELEMETRY`），与 `ctx.mode` / `ctx.ui.custom` 无关 |
+
+**注意**：这次能通过，是因为插件的 `viaRpc` 闸门一行没变、SDK 也没改扩展 UI 契约。下次真正要重打补丁的触发条件仍是**插件版本变化**（§11.6），不是 pi-web / SDK 版本变化。
+
 ---
 
 ## 12. 生态影响面：同类插件审计（2026-11-08）

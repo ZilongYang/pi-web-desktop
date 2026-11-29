@@ -89,11 +89,13 @@
 | B5 | `ask_user_question` 在 App 内退化为「一题一个原生对话框」（不能回退改答案）：给插件 `@juicesharp/rpiv-ask-user-question` 打「TUI 路径」补丁，离线宿主模拟 51/51 通过；根因是 pi-core 契约缺能力协商 + pi-web 为超集宿主（附同类插件审计与宿主 mode=tui 可回滚实验）（[BUG 记录](docs/BUG-2026-11-08-ask-user-question-rpc-oneway.md)） | 插件 2.15.0 / 2.16.0 本地补丁（非 App 版本；2.16.0 覆盖后已于 2026-11-29 重打，verify 51/51） |
 | — | 内置 pi-web 0.15.0 → **0.18.0**（pi SDK 1.6.0）+ Node 24.22.3；导出改用上游实现，删除 `scripts/patch-pi-web-export.mjs`（[PLAN](docs/PLAN-2026-11-25.md)） | 0.3.4-beta.1 |
 | — | 内置 pi-web 0.18.0 → **0.19.0**（pi SDK 1.6.1），Node 保持 24.22.3；0.19 的 `frame-ancestors 'self'` / `X-Frame-Options: SAMEORIGIN` 只限制被嵌入，壳是顶层加载不受影响（[PLAN](docs/PLAN-2026-11-28.md)） | 0.3.4-beta.2 |
+| — | 内置 pi-web 0.19.0 → **0.20.0**（pi SDK 1.7.0），Node 保持 24.22.3；0.20 新增文件树内管理文件、上传文件夹、扩展斜杠命令参数补全、批量删自定义 provider 模型；pi 1.7.0 唯一 breaking 是移除遥测（本壳零引用）（[PLAN](docs/PLAN-2026-11-29.md)） | 本机重打包（**待子龙验收，未发版**；壳版本号暂仍 0.3.4-beta.2） |
 
 ## 版本历史
 
 | 版本 | 内容 |
 |---|---|
+| 0.3.4-beta.2（重打包，待发版） | 内置 pi-web 升 0.20.0（pi SDK 1.7.0），Node 保持 24.22.3；新增文件树内管理文件、上传文件夹、扩展斜杠命令参数补全、批量删除自定义 provider 模型、子 Agent 与会话翻页修复；pi 1.7.0 移除遥测（壳无引用） |
 | 0.3.4-beta.2 | 内置 pi-web 升 0.19.0（pi SDK 1.6.1），Node 保持 24.22.3；上游新增 CSP `frame-ancestors`/`X-Frame-Options`（不影响顶层加载）；新增引导/后续消息、网络代理、notices 设置 |
 | 0.3.4-beta.1 | 内置 pi-web 升 0.18.0（pi SDK 1.6.0）+ Node 24.22.3；导出 HTML 改上游实现，删导出补丁；扩展组件 `render()` 返回 readonly 的兼容性核查 |
 | 0.3.3 | B4 转正：PATH 缓存自愈（缓存+兜底并集、陈旧自动重探测、菜单「重新载入登录环境」） |
@@ -113,6 +115,7 @@
 ## 下次继续
 
 当前状态：**正式版 v0.3.3 已发布**；**beta 通道 `v0.3.4-beta.2` 已发布**（pi-web 0.19.0 / SDK 1.6.1 / Node 24.22.3，子龙已在 30341 隔离实例验收通过）。
+**进行中（2026-11-29）**：内置 pi-web 已升 **0.20.0**（SDK 1.7.0，四处壳版本号暂未动），本机装在 `/Applications/Pi Web Desktop 0.3.4-beta.2 (pi-web 0.20.0).app`（端口 30342），**待子龙验收**；`smoke:app` 与真机启动被单实例锁挡住（需退出正在运行的 App）；tag 前需先把四处版本号升到 `0.3.4-beta.3`（[PLAN](docs/PLAN-2026-11-29.md)）。
 
 1. **beta 通道真实升级一遍**：菜单「更新通道 → 测试版 beta」→ 检查更新 → 升到 0.3.4-beta.2
 2. 稳定后出 `0.3.4` 正式版（只改版本号）；届时 0.3.4-beta.2 用户自然升级

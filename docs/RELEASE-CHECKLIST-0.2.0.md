@@ -275,8 +275,9 @@
 # 4. 发布：git commit → git tag v<ver> → git push origin master v<ver>
 #    （CI 构建并发布 Release；本次也验证过"本地产物 + gh release create"这条手动后路）
 ```
-## 未发版：内置 pi-web 0.19.0 → 0.20.0（SDK 1.7.0 / Node 24.22.3，壳版本号暂不动）
+## 未发版：内置 pi-web 0.19.0 → 0.20.0（SDK 1.7.0 / Node 24.22.3，壳 **0.3.4-beta.2 → 0.3.4-beta.3**）
 方案：[PLAN-2026-11-29](PLAN-2026-11-29.md)（0.19.0 → 0.20.0 单跳；Node 保持 24.22.3）。
+- [x] 壳版本号四处 → **0.3.4-beta.3**（`package.json` / `package-lock.json` 2 处 / `src-tauri/Cargo.toml` / `src-tauri/tauri.conf.json`）+ `Cargo.lock` 随 `cargo metadata` 同步 + `menu.rs` 夹具 `app` 同步
 - [x] `sidecar.json`：`piWebVersion` `0.19.0` → `0.20.0`（`nodeVersion` 保持 24.22.3；0.20 的 engines 仍 `node >= 22.19.0`）
 - [x] `menu.rs` 测试夹具 → `0.20.0 / 1.7.0 / 24.22.3`（3 处断言同步）
 - [x] 不改 patch 脚本：折叠补丁命中（8 个引用）、问卷补丁仍在位（`--check`=0，插件 2.16.0）、TUI-mode 实验开关锚点在但未打
@@ -285,9 +286,10 @@
 - [x] `npm run smoke` 通过（GET 200、sessions、export 279.0 KB、run record 清理、端口释放）
 - [x] `cargo test` 28 项全过
 - [x] `tauri build --bundles app`（adhoc 签名，447.81 MiB）
-- [x] 本机安装隔离副本 `/Applications/Pi Web Desktop 0.3.4-beta.2 (pi-web 0.20.0).app`（端口 30342、配置目录 `com.zilong.piweb.desktop-034beta2-pw020`、`attach_policy: never`），不动正在用的正式版与已发布的 0.3.4-beta.2
+- [x] 本机安装隔离副本 `/Applications/Pi Web Desktop 0.3.4-beta.3 (pi-web 0.20.0).app`（端口 30342、配置目录 `com.zilong.piweb.desktop-034beta3pw020`、`attach_policy: never`），不动正在用的正式版与已发布的 0.3.4-beta.2；旧的 beta.2+0.20.0 隔离副本已删
 - [x] `npm run smoke:app` 通过（六项全绿；需先退出正在运行的 App，单实例锁按 bundle id 上锁）
-- [x] 应用能启动并在主界面开会话（隔离实例 30342；界面显示 web v0.20.0 · pi v1.7.0；0.20 新功能：文件行 `⋯` 菜单 + 新建文件夹内联输入框均响应）+ 截图存 `/tmp/piweb-0200-shots/`
+- [x] 应用能启动并在主界面开会话（隔离实例 30342；日志`启动 Pi Web Desktop 0.3.4-beta.3`、侧车就绪 1273ms、`GET /` 200；界面显示 web v0.20.0 · pi v1.7.0，关于面板 Version 0.3.4-beta.3；0.20 新功能：文件行 `⋯` 菜单 + 新建文件夹内联输入框均响应）+ 截图存 `/tmp/piweb-0300-shots/`
+- [x] 正常退出（⌘Q → 退出确认 → 退出）：App / 侧车同停、30342 端口释放、无孤儿进程
 - [ ] 子龙本机验收
 - [ ] **tag 前**把四处壳版本号升到 `0.3.4-beta.3`（RELEASE-PROCESS §1 后缀递增）并重建
 - [ ] 提交 + push + tag `v0.3.4-beta.3`（本机验收通过后才允许；本次**未** push / tag / release）

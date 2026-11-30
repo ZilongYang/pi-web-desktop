@@ -295,4 +295,25 @@
 - [x] 提交 `258f074` + push master（`175b66c..258f074`）
 - [x] tag `v0.3.4-beta.3` 并推送 → ci `46276101210` / release `46276148428` 双双成功；Release = **Pre-release**，8 资产齐全；`channel-beta` 清单 → **0.3.4-beta.3**（正式通道仍 0.3.3）
 - [ ] beta 通道真实升级一遍（本机在 App 里升到 0.3.4-beta.3）
-- [ ] 稳定后出 `0.3.4` 正式版（只改版本号）
+- [x] 稳定后出 `0.3.4` 正式版（只改版本号）→ 见下节 0.3.4
+
+## 0.3.4（正式版；内置 pi-web 0.20.0 / SDK 1.7.0 / Node 24.22.3）
+
+与 `v0.3.4-beta.3` **代码相同**，只把壳版本号从 `0.3.4-beta.3` 定稿为 `0.3.4`（RELEASE-PROCESS §1：正式版号不带后缀，CI 据此不带 `--prerelease`）。
+
+- [x] 四处壳版本号 `0.3.4-beta.3` → **`0.3.4`**（`package.json` / `package-lock.json` 2 处 / `src-tauri/Cargo.toml` / `src-tauri/tauri.conf.json`）+ `Cargo.lock` 随 cargo 同步 + `menu.rs` 夹具 `app` 同步
+- [x] `sidecar.json` 未动（`piWebVersion 0.20.0` / Node 24.22.3）
+- [x] `npm run smoke` 全绿、`cargo test` 28 项全过、`tauri build`（adhoc，447.81 MiB）、`smoke:app` 六项全绿
+- [x] 本机验收版隔离副本 `/Applications/Pi Web Desktop 0.3.4 (pi-web 0.20.0).app`（端口 30343、配置目录 `com.zilong.piweb.desktop-034pw020`）
+- [x] 子龙本机验收 **通过**（2026-11-30，0.3.4 验收版）
+- [x] 提交 `d87a79c` + push master（`c08cdc7..d87a79c`）
+- [x] tag `v0.3.4`（附注 tag，**无 `-beta` 后缀**）并推送；远端 tag 对象 `262e6f8` → 提交 `d87a79c`
+- [x] ci `46338466662`（68s）/ release `46338521004`（约 9m38s）双双成功，同提交 `d87a79c`
+- [x] Release `v0.3.4` = **正式版**（`isPrerelease=false`、`isDraft=false`），8 资产齐全；GitHub Latest 从 v0.3.3 → **v0.3.4**
+- [x] Release notes 由 CI 占位文案换成中文正文（内置三版本 / 相对 0.3.3 累积变化 / 验证 / 安装说明），`gh release edit` 后仍是正式版
+- [x] 通道核对：`releases/latest` → **v0.3.4**（prerelease=false）；`releases/latest/download/latest.json` version = **0.3.4**；`channel-beta/latest.json` version 仍 **0.3.4-beta.3** 且 pub_date 未变（beta 通道未被触碰）
+- [x] 签名与包内版本一致：`.sig` trusted comment `version:0.3.4`；包内 `CFBundleShortVersionString` / `CFBundleVersion` 均 **0.3.4**；`latest.json` 的 signature 与已发布 `.sig` 逐字节相同
+- [x] 资产可达性：`latest.json` / `.app.tar.gz` / `.app.tar.gz.sig` / 两个 `.dmg` / 两个 `.zip` / `SHA256SUMS` HEAD 全部 **200**；下载的 `.app.tar.gz` SHA256 与 `SHA256SUMS` 一致
+- [x] 发布记录：本清单 + [QA](QA-2026-11-01.md) + [ROADMAP](../ROADMAP.md) + [PLAN-2026-11-29](PLAN-2026-11-29.md) 事后补记
+- [ ] `/Applications` 里的验收副本清理（`0.3.4-beta.3 (pi-web 0.20.0).app`、`0.3.4 (pi-web 0.20.0).app`）——等子龙发话
+- [ ] 子龙把更新通道切回「正式版」并在 App 内真实升到 0.3.4

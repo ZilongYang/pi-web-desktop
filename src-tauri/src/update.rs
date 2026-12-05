@@ -11,6 +11,7 @@
 //! 同一版本只提醒一次（`update-state.json` 的 `notifiedAppVersion`）。
 
 use serde::{Deserialize, Serialize};
+use std::net::{TcpStream, ToSocketAddrs};
 use std::process::{Command, Stdio};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::Manager;
@@ -214,22 +215,115 @@ fn endpoint_for(channel: &str) -> Option<&'static str> {
     }
 }
 
-/// 按通道构造 updater。
-/// `allow_any_version = true` 时允许「降级」（通道切换用：默认比较器只认更高版本）。
-fn build_updater(
-    app: &tauri::AppHandle,
-    allow_any_version: bool,
-) -> Result<tauri_plugin_updater::Updater, String> {
-    build_updater_for(app, current_channel(app), allow_any_version)
+/// 更新器可用的代理来源，按优先级：环境变量 → `config.proxy`。
+///
+/// 2026-12-05：此前更新器完全不吃代理（`reqwest` 只认环境变量，而 GUI 启动的 app
+/// 环境里没有），国内直连 GitHub Release 实测 40–120 KB/s，126 MB 要下 20 分钟；
+/// 走 127.0.0.1:7890 是 1.6 MB/s，约 76 秒。
+const UPDATE_PROXY_ENV_KEYS: &[&str] = &[
+    "HTTPS_PROXY",
+    "https_proxy",
+    "ALL_PROXY",
+    "all_proxy",
+    "HTTP_PROXY",
+    "http_proxy",
+];
+
+/// 解析更新器该用的代理。三层保护：
+/// 1. 环境变量优先（与 curl 行为一致）；
+/// 2. `config.proxy` 非空时先做 200ms TCP 探活，探不通就退回直连；
+/// 3. 检查失败还会再走一次无代理重试（见 [`check_update_resilient`]）。
+///
+/// 注意：`config.proxy` 同时会被注入给 sidecar 的 `HTTP_PROXY`（见 `sidecar.rs`），
+/// 这里只决定更新器行为，不改 sidecar。
+fn resolve_update_proxy(app: &tauri::AppHandle) -> Option<tauri::Url> {
+    if let Some(raw) = UPDATE_PROXY_ENV_KEYS.iter().find_map(|key| {
+        std::env::var(key)
+            .ok()
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+    }) {
+        match raw.parse::<tauri::Url>() {
+            Ok(url) => {
+                crate::logging::line("update", &format!("更新器使用环境变量代理 {url}"));
+                return Some(url);
+            }
+            Err(error) => crate::logging::line(
+                "update",
+                &format!("代理环境变量 {raw} 无法解析，已忽略: {error}"),
+            ),
+        }
+    }
+
+    let configured = crate::sidecar::Config::load(app)
+        .proxy
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())?;
+
+    if !proxy_reachable(&configured) {
+        crate::logging::line(
+            "update",
+            &format!("config.proxy={configured} 不可达，更新器退回直连"),
+        );
+        return None;
+    }
+
+    match configured.parse::<tauri::Url>() {
+        Ok(url) => {
+            crate::logging::line("update", &format!("更新器使用 config.proxy {url}"));
+            Some(url)
+        }
+        Err(error) => {
+            crate::logging::line(
+                "update",
+                &format!("config.proxy={configured} 无法解析，已忽略: {error}"),
+            );
+            None
+        }
+    }
 }
 
-/// 按**指定**通道构造 updater（探针用；正常流程走 `build_updater` 读 config）。
+/// 200ms 内能否连上代理端口。解析失败或超时都算不可达。
+fn proxy_reachable(raw: &str) -> bool {
+    let authority = raw
+        .split("://")
+        .nth(1)
+        .unwrap_or(raw)
+        .split('/')
+        .next()
+        .unwrap_or(raw);
+    let host_port = if authority.contains(':') {
+        authority.to_string()
+    } else {
+        format!("{authority}:80")
+    };
+    match host_port.to_socket_addrs() {
+        Ok(addrs) => addrs
+            .into_iter()
+            .any(|addr| TcpStream::connect_timeout(&addr, Duration::from_millis(200)).is_ok()),
+        Err(_) => false,
+    }
+}
+
+/// 按**指定**通道构造 updater（探针用；正常流程走 [`check_update_resilient`]）。
 fn build_updater_for(
     app: &tauri::AppHandle,
     channel: &str,
     allow_any_version: bool,
 ) -> Result<tauri_plugin_updater::Updater, String> {
+    build_updater_with(app, channel, allow_any_version, resolve_update_proxy(app))
+}
+
+fn build_updater_with(
+    app: &tauri::AppHandle,
+    channel: &str,
+    allow_any_version: bool,
+    proxy: Option<tauri::Url>,
+) -> Result<tauri_plugin_updater::Updater, String> {
     let mut builder = app.updater_builder();
+    if let Some(proxy) = proxy {
+        builder = builder.proxy(proxy);
+    }
     if let Some(endpoint) = endpoint_for(channel) {
         let url: tauri::Url = endpoint.parse().map_err(|error| format!("{error}"))?;
         builder = builder.endpoints(vec![url]).map_err(|error| error.to_string())?;
@@ -243,15 +337,42 @@ fn build_updater_for(
 fn check_app_update_sync(
     app: &tauri::AppHandle,
 ) -> Result<Option<tauri_plugin_updater::Update>, String> {
-    let updater = build_updater(app, false)?;
-    tauri::async_runtime::block_on(async { updater.check().await.map_err(|error| error.to_string()) })
+    check_update_resilient(app, false)
 }
 
 fn check_any_app_update_sync(
     app: &tauri::AppHandle,
 ) -> Result<Option<tauri_plugin_updater::Update>, String> {
-    let updater = build_updater(app, true)?;
-    tauri::async_runtime::block_on(async { updater.check().await.map_err(|error| error.to_string()) })
+    check_update_resilient(app, true)
+}
+
+/// 检查更新；挂了代理却失败时，退回直连重试一次。
+/// 这样「代理没开 / 节点挂了」最坏只是慢一点，不会让更新检查彻底失效。
+fn check_update_resilient(
+    app: &tauri::AppHandle,
+    allow_any_version: bool,
+) -> Result<Option<tauri_plugin_updater::Update>, String> {
+    let channel = current_channel(app);
+    let proxy = resolve_update_proxy(app);
+
+    let run = |proxy: Option<tauri::Url>| -> Result<Option<tauri_plugin_updater::Update>, String> {
+        let updater = build_updater_with(app, channel, allow_any_version, proxy)?;
+        tauri::async_runtime::block_on(async {
+            updater.check().await.map_err(|error| error.to_string())
+        })
+    };
+
+    match run(proxy.clone()) {
+        Ok(result) => Ok(result),
+        Err(error) => {
+            let Some(proxy) = proxy else { return Err(error) };
+            crate::logging::line(
+                "update",
+                &format!("经代理 {proxy} 检查更新失败（{error}），改走直连重试"),
+            );
+            run(None)
+        }
+    }
 }
 
 /// 通道探针（`PIWEB_CHANNEL_PROBE=beta|stable` 时由 main.rs 调用）：
@@ -722,5 +843,21 @@ mod tests {
         assert_eq!(compare_versions("v22.23.4", "22.22.3"), std::cmp::Ordering::Greater);
     }
 
+    #[test]
+    fn proxy_probe_accepts_live_port() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        assert!(proxy_reachable(&format!("http://127.0.0.1:{port}")));
+        // 不带 scheme、带路径都要能认出来
+        assert!(proxy_reachable(&format!("127.0.0.1:{port}")));
+        assert!(proxy_reachable(&format!("http://127.0.0.1:{port}/")));
+    }
+
+    #[test]
+    fn proxy_probe_rejects_dead_port() {
+        // 端口 9 不会有人监听：连不上必须判为不可达，否则「配了代理但没开」
+        // 会让更新检查直接失败，而不是退回直连。
+        assert!(!proxy_reachable("http://127.0.0.1:9"));
+    }
 
 }

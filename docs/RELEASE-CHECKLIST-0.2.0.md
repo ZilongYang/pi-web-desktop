@@ -336,3 +336,17 @@
 - [ ] 子龙把更新通道切回「正式版」并在 App 内真实升到 0.3.5
 - [ ] `/Applications` 里验收副本（`0.3.5 (pi-web 0.21.0).app` 等）清理——等子龙发话
 - [ ] RPIV 补丁 / `patch-pi-web-tui-mode.mjs` 退役（0.21.0 下已为空操作）——**下一件事，本次未动**
+
+## 0.3.6-beta.1（测试版；内置 pi-web 0.21.0 / SDK 1.8.0 / Node 24.22.3，壳侧只改更新器）
+相对 0.3.5 唯一改动：**更新器支持代理**（环境变量优先 → `config.proxy` 探活 → 失败直连重试）。起因是 0.3.4→0.3.5 那次自动更新下 126 MB 用了约 20 分钟。
+- [x] 壳版本号 `0.3.5` → **`0.3.6-beta.1`**（`package.json` / `package-lock.json` 2 处 / `src-tauri/Cargo.toml` / `src-tauri/tauri.conf.json`）+ `Cargo.lock` 随 cargo 同步
+- [x] `cargo test` **30 项**全过（含新增 `proxy_probe_accepts_live_port` / `proxy_probe_rejects_dead_port`）
+- [x] `npm run smoke` 全绿；`tauri build --bundles app` 通过（**449.92 MiB**，ad-hoc 签名）；`smoke:app` 六项全绿
+- [x] 本机行为验收（子龙，2026-12-05 通过）：设 `HTTPS_PROXY` 重启后日志出现 `更新器使用环境变量代理 http://127.0.0.1:7890/`；撤销后该行消失、其余与改前完全一致
+- [x] 提交 `709b3c1` + push master（`274b0db..709b3c1`）
+- [x] tag `v0.3.6-beta.1`（附注 tag，**带 `-beta` 后缀**）并推送
+- [x] ci `47531556697` / release `47531556656` 双双成功
+- [x] Release `v0.3.6-beta.1` = **Pre-release**（`isPrerelease=true`、`isDraft=false`），8 资产齐全
+- [x] 通道核对：`channel-beta/latest.json` → **`0.3.6-beta.1`**（`pub_date` 2026-12-05T14:45:01Z）；`releases/latest/download/latest.json` 与 GitHub Latest 仍为 **`0.3.5`**（正式通道未被触碰）
+- [ ] 子龙在 App 内切「更新通道 → 测试版 beta」真实升级到 0.3.6-beta.1（重点看下载速度是否 ~1.6 MB/s、升级后可用）
+- [ ] 转正：版本号升 `0.3.6` → tag → 正式通道，子龙再真实升级一次

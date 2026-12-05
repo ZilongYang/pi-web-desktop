@@ -350,3 +350,14 @@
 - [x] 通道核对：`channel-beta/latest.json` → **`0.3.6-beta.1`**（`pub_date` 2026-12-05T14:45:01Z）；`releases/latest/download/latest.json` 与 GitHub Latest 仍为 **`0.3.5`**（正式通道未被触碰）
 - [ ] 子龙在 App 内切「更新通道 → 测试版 beta」真实升级到 0.3.6-beta.1（重点看下载速度是否 ~1.6 MB/s、升级后可用）
 - [ ] 转正：版本号升 `0.3.6` → tag → 正式通道，子龙再真实升级一次
+
+## 0.3.6（正式版；内置 pi-web 0.21.0 / SDK 1.8.0 / Node 24.22.3，壳侧只改更新器）
+转正 0.3.6-beta.1。beta 真机升级已走通，正式版与 beta 代码相同，只把版本号定稿。
+- [x] 壳版本号 `0.3.6-beta.1` → **`0.3.6`**（四处）+ `Cargo.lock` 随 cargo 同步
+- [x] `cargo test` **30 项**全过；`npm run smoke` 全绿；`tauri build --bundles app` 通过（**449.92 MiB**）；`smoke:app` 六项全绿（`当前版本 0.3.6`）
+- [x] beta 真机升级验收（子龙，2026-12-05 22:55–23:05）：通道切 beta → 检测到 0.3.6-beta.1 → 下载 → 安装 → 重启，版本正确；整包 126 MB 用时 **9 分 51 秒**（≈218 KB/s，当时链路处于低谷）
+- [x] 提交 `f255282` + tag `v0.3.6`（附注 tag，**无 `-beta` 后缀**）并推送
+- [x] ci `47534974934` / release `47534975540` 双成功
+- [x] Release `v0.3.6` = **Latest**（`isPrerelease=false`、`isDraft=false`），8 资产齐全
+- [x] 通道核对：`releases/latest/download/latest.json` → **`0.3.6`**（`pub_date` 2026-12-05T15:24:51Z）；`channel-beta/latest.json` 仍 **`0.3.6-beta.1`**（未动）
+- [ ] 子龙把更新通道切回「正式版」并在 App 内真实升到 0.3.6（顺便看下载速度）

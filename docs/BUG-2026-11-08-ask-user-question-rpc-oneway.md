@@ -657,3 +657,72 @@ node scripts/patch-pi-web-tui-mode.mjs --revert
 - mnemon 关键词：`pi-web-desktop`、`ask_user_question`、`rpiv-ask-user-question`、`rpc 单向路径`、`问卷不可回退`
 - 交叉参考：`docs/BUG-2026-11-05-login-path-cache.md`（同样是"宿主声明 / 缓存与实际能力不一致"类问题）
 - 上游文档：`@juicesharp/rpiv-ask-user-question/docs/{keyboard.md,hosts.md}`、`docs/configuration.md`（`collapseKey` / `notesKey`，**无 TUI/RPC 切换开关**）
+
+---
+
+## 15. 2026-12-05：pi-web 0.21.0 把扩展绑定改成 `mode="tui"` —— 本地补丁变空操作
+
+### 15.1 上游发生了什么
+
+pi-web **0.21.0** 按 [ADR 0008](https://github.com/agegr/pi-web/blob/v0.21.0/docs/adr/0008-web-plugins.md) 第 10 条（#1870）把扩展绑定的
+`ctx.mode` 从 `"rpc"` 改成 **`"tui"`**：pi-web 的 `custom()` 确实能画，所以如实回答「我能画 TUI 组件」。
+这正好是本记录 §7.4（「走上游 issue」）与本仓库 `scripts/patch-pi-web-tui-mode.mjs` 实验想达到的效果 —— 上游自己做了。
+
+实测证据（本机内置侧车，`sidecar/app/node_modules/@agegr/pi-web/.next/server/chunks/6429.js`）：
+
+```
+… await b.call(this.inner,{uiContext:a,mode:"tui",commandContextActions:…}) …
+```
+
+### 15.2 本地补丁现在是什么状态
+
+- `node scripts/patch-rpiv-ask-user-question.mjs --check` → **已打补丁（插件 2.16.0）**，退出码 **0**（锚点未失效，插件版本没变，不需要改锚点）。
+- 但补丁的闸门是 `mode === "rpc" && hasDialogUI(ui) && typeof custom !== "function"`。
+  宿主现在报 `"tui"`，**第一个条件永远假** → 走向与 npm 原版完全相同的路径。**补丁从「必需」变成了空操作（无害，但也无用）**。
+- 交叉验证（不删补丁、不改插件，只在 /tmp 里造一份原版）：
+
+  | 跑法 | 结果 |
+  |---|---|
+  | 补丁后插件 + 旧宿主契约（`mode:"rpc"`）= `verify-ask-user-question.mjs` 现状 | **51 passed / 0 failed**（pi 1.8.0 下仍全绿） |
+  | 补丁后插件 + 新宿主契约（`mode:"tui"`，把脚本里第 192 行临时改成 tui） | 47 passed / **1 failed**，唯一失败的是用例 [4]「真 RPC 宿主（只有 select/input）」—— 它把同一个宿主同时声明成 tui，自相矛盾，属预期 |
+  | **npm 原版**插件（`--revert` 到 /tmp 的副本）+ 新宿主契约（`mode:"tui"`） | 47 passed / **同一个 [4] 失败**，其余用例（标签栏 / Shift+Tab 回退 / 改答案覆盖 / Review / Esc 取消 / 多选 / preview）**全部通过** |
+
+  → 结论：**在 pi-web 0.21.0 下，不打补丁也是完整 TUI 问卷**。补丁不再提供任何行为差异。
+
+- 顺带：`scripts/patch-pi-web-tui-mode.mjs --check` 现在输出「当前状态：1/1 已改成 "tui"」（因为上游本来就是 tui），
+  即这个实验脚本对 0.21.0 **无事可做**。
+
+### 15.3 对同类插件的影响（好消息）
+
+本记录 §12 审计出的那批「按契约在 `mode !== "tui"` 时降级」的插件（`@narumitw/pi-goal`、`pi-vision-handoff`、
+`pi-mcp-adapter` 的 overlay 面板、`@quintinshaw/pi-dynamic-workflows` 的导航器…）在 0.21.0 里**自动恢复完整 UI**，
+不再需要各自的覆盖开关或补丁。`check-extension-host-compat.mjs` 仍可跑，它现在报告的是「代码里还有 mode 闸门」这一事实，
+而不是「本机必然降级」。
+
+### 15.4 官方 `@agegr/pi-ask-user` 网页卡片 vs 本地补丁：是不是一回事
+
+**不是一回事，也不冲突。** 两者解决的是不同层次的问题：
+
+| | 本地补丁（`patch-rpiv-ask-user-question.mjs`） | 官方 `@agegr/pi-ask-user`（ADR 0008） |
+|---|---|---|
+| 改的是什么 | 第三方插件 `@juicesharp/rpiv-ask-user-question` 里**一行能力闸门** | 一个**新装的 pi 扩展包**，自己注册工具 + 自带浏览器卡片 |
+| 工具名 | `ask_user_question` | `ask_user`（**不同工具，不会重名**） |
+| 界面 | pi-web 的扩展面板里画 ANSI（`custom()` 的终端行） | 沙箱 iframe 里的网页卡片（`pi-web/v1/tool-card` + `claim-ui`），原生标签页/单选/复选 |
+| 需要谁改代码 | 本机插件文件（`pi update` / 重装扩展会覆盖，得重跑） | `pi install npm:@agegr/pi-ask-user`，上游维护 |
+| 现在是否还需要 | **行为上不需要**（0.21.0 起 mode=tui，原版插件就跑完整 TUI） | 想用网页卡片体验才需要装；不装不影响 rpiv 问卷 |
+
+冲突面只有一个：**两个都装时，模型会看到两个同类工具**（`ask_user_question` 和 `ask_user`），
+可能出现「该用哪个」的摇摆，两份问卷体验也不一致。这属于产品取舍，不是技术冲突：
+- 卡片不能抢 rpiv 的请求 —— `claim-ui` 只认「有活跃卡片的工具」的运行中调用，rpiv 不发 claim，互不干扰；
+- 反过来 rpiv 也不会影响卡片。
+
+### 15.5 建议（**未执行任何改动，等子龙定**）
+
+1. **补丁先留着**（当前状态），风险为零；等子龙在本机点过 0.3.5 的问卷，确认完整 TUI 正常后，再决定是否：
+   - 删掉 `patch-rpiv-ask-user-question.mjs` 与它的调用点、以及 `verify-ask-user-question.mjs`（也把宿主契约改成 tui），或者
+   - 保留但标注「0.21.0 起为历史兼容，仅在宿主回退到 rpc 时有意义」。
+2. **`patch-pi-web-tui-mode.mjs` 同理**：上游已实现，留着容易误导（`--check` 会说「已打补丁」其实不是我们打的）。
+3. **`@agegr/pi-ask-user` 不必急着装**：它和 rpiv 是两条线。想试网页卡片就装来玩（`pi install npm:@agegr/pi-ask-user`，
+   新会话里 `/ask-user-demo`），但**别同时把两个问卷工具都开着用**，否则模型选工具会摇摆。
+4. 若以后 pi-core 给工具定义加「前端中立」的卡片字段（ADR 0008「Upstream」一节），`ask_user` 可直接换成官方能力，
+   rpiv 那条补丁线也就彻底可以退役了。

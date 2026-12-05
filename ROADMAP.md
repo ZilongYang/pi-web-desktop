@@ -12,7 +12,7 @@
 - 仓库：<https://github.com/ZilongYang/pi-web-desktop>（MIT）
 - 最新正式版：**v0.3.4**（内置 pi-web **0.20.0** / pi SDK 1.7.0 / Node 24.22.3；2026-11-30 发布）
 - 测试通道最新：**v0.3.4-beta.3**（Pre-release；内置 pi-web **0.20.0** / pi SDK 1.7.0 / Node 24.22.3，已被 v0.3.4 正式版覆盖）
-- 待发版：**无**（v0.3.4 正式版已发布；`releases/latest` = v0.3.4，beta 通道清单仍指 0.3.4-beta.3）
+- 待发版：**0.3.5 验收候选**（2026-12-05 本机构建 + 隔离副本装好，内置 pi-web **0.21.0** / pi SDK 1.8.0 / Node 24.22.3；**等子龙本机验收，未 tag、未发 Release**）
 - 平台：macOS 14+ arm64（Windows 代码路径已写、未验证；Linux 未做）
 
 ### 两条硬规则
@@ -53,9 +53,9 @@
   `fetch-sidecar --target win32-x64`、`taskkill /T /F`、`CREATE_NO_WINDOW`、NSIS 安装包。
 
 - **扩展宿主能力兼容（上游）**：pi-core 的扩展契约只有 `tui`/`rpc` 两档，pi-web 是"rpc + 实现了 custom"的超集宿主，
-  导致按契约写法的插件在本 App 里静默降级。本仓库现有兜底：插件级补丁（`scripts/patch-rpiv-ask-user-question.mjs`）、
-  只看不动的审计（`scripts/check-extension-host-compat.mjs`）、宿主 `mode="tui"` 可回滚实验（`scripts/patch-pi-web-tui-mode.mjs`）。
-  真正根除要上游 pi-core 增加能力协商、pi-web 如实声明 —— **未做，待子龙决定是否提 issue**（[BUG 记录](docs/BUG-2026-11-08-ask-user-question-rpc-oneway.md) §12/§13）。
+  导致按契约写法的插件在本 App 里静默降级。**2026-12-05：pi-web 0.21.0 已按 ADR 0008 把这档改报成 `mode="tui"`（上游 #1870），
+  这一层降级自动消失**，本仓库的插件级补丁（`scripts/patch-rpiv-ask-user-question.mjs`）随之变成空操作、宿主 `mode="tui"` 实验脚本
+  （`scripts/patch-pi-web-tui-mode.mjs`）也不再需要。剩下的尾巴：是否正式删掉这两个脚本/补丁，**等子龙看完评估（[BUG 记录](docs/BUG-2026-11-08-ask-user-question-rpc-oneway.md) §15）再定**。
 
 ### P2 — 体验打磨
 
@@ -91,12 +91,14 @@
 | — | 内置 pi-web 0.15.0 → **0.18.0**（pi SDK 1.6.0）+ Node 24.22.3；导出改用上游实现，删除 `scripts/patch-pi-web-export.mjs`（[PLAN](docs/PLAN-2026-11-25.md)） | 0.3.4-beta.1 |
 | — | 内置 pi-web 0.18.0 → **0.19.0**（pi SDK 1.6.1），Node 保持 24.22.3；0.19 的 `frame-ancestors 'self'` / `X-Frame-Options: SAMEORIGIN` 只限制被嵌入，壳是顶层加载不受影响（[PLAN](docs/PLAN-2026-11-28.md)） | 0.3.4-beta.2 |
 | — | 内置 pi-web 0.19.0 → **0.20.0**（pi SDK 1.7.0），Node 保持 24.22.3；0.20 新增文件树内管理文件、上传文件夹、扩展斜杠命令参数补全、批量删自定义 provider 模型；pi 1.7.0 唯一 breaking 是移除遥测（本壳零引用）（[PLAN](docs/PLAN-2026-11-29.md)） | 0.3.4-beta.3 |
+| — | 内置 pi-web 0.20.0 → **0.21.0**（pi SDK **1.8.0**），Node 保持 24.22.3；上游把扩展绑定改成 `ctx.mode="tui"`（ADR 0008 / #1870）→ 按契约写的插件不再降级，RPIV 本地补丁变空操作；新增扩展网页卡片、文件查看器就地编辑、输入框可增高到视口 30% | 0.3.5（待验收） |
 
 ## 版本历史
 
 | 版本 | 内容 |
 |---|---|
 | 0.3.4 | 正式版：与 0.3.4-beta.3 代码相同，壳版本号定稿为 0.3.4；内置 pi-web 0.20.0（pi SDK 1.7.0）+ Node 24.22.3；文件树内管理文件、上传文件夹、扩展斜杠命令参数补全、批量删自定义 provider 模型 |
+| 0.3.5（待验收） | 内置 pi-web 升 **0.21.0**（pi SDK **1.8.0**），Node 保持 24.22.3；上游新增扩展网页卡片（ADR 0008，含 `ctx.mode` 改报 `tui`）、文件查看器就地编辑（ADR 0009）、输入框可增高到视口 30%、韩语界面；**未 tag / 未发 Release**，等子龙验收 |
 | 0.3.4-beta.3 | 内置 pi-web 升 0.20.0（pi SDK 1.7.0），Node 保持 24.22.3；新增文件树内管理文件、上传文件夹、扩展斜杠命令参数补全、批量删除自定义 provider 模型、子 Agent 与会话翻页修复；pi 1.7.0 移除遥测（壳无引用） |
 | 0.3.4-beta.2 | 内置 pi-web 升 0.19.0（pi SDK 1.6.1），Node 保持 24.22.3；上游新增 CSP `frame-ancestors`/`X-Frame-Options`（不影响顶层加载）；新增引导/后续消息、网络代理、notices 设置 |
 | 0.3.4-beta.1 | 内置 pi-web 升 0.18.0（pi SDK 1.6.0）+ Node 24.22.3；导出 HTML 改上游实现，删导出补丁；扩展组件 `render()` 返回 readonly 的兼容性核查 |
@@ -116,9 +118,10 @@
 
 ## 下次继续
 
-当前状态：**正式版 v0.3.4 已发布**（`releases/latest` = v0.3.4，2026-11-30；8 资产、非 prerelease、GitHub Latest 已切换）；**beta 通道清单仍是 `0.3.4-beta.3`**（Pre-release，未动）；`0.3.4` 与 `0.3.4-beta.3` 代码相同，只差壳版本号。
+当前状态：**0.3.5 验收候选已构建并装好隔离副本**（2026-12-05；内置 pi-web **0.21.0** / pi SDK 1.8.0 / Node 24.22.3；`/Applications/Pi Web Desktop 0.3.5 (pi-web 0.21.0).app`，端口 30344）；**未 push、未 tag、未发 Release**，等子龙本机验受。正式版仍是 v0.3.4，beta 通道清单仍指 `0.3.4-beta.3`。
 
-1. 子龙把更新通道切回「正式版」，在 App 里真实升到 0.3.4（beta 通道用户切回正式版后同样收到 0.3.4）
-2. 清理 `/Applications` 里的验收副本（`0.3.4-beta.3 (pi-web 0.20.0).app`、`0.3.4 (pi-web 0.20.0).app`）——等子龙发话
-3. 后续候选：Windows（F4）、下载可取消（F6）、检查中反馈（F7）、失败建议（F8）、缩放档位（F9）、Dock/系统退出确认
+1. 子龙验收 0.3.5（重点：文件查看器就地编辑、扩展网页卡片、输入框可增高到 30%）→ 通过后才 push / tag / 发版
+2. 顺带定：RPIV 本地补丁与 `patch-pi-web-tui-mode.mjs` 在 0.21.0 下已变空操作，是否删（[BUG §15](docs/BUG-2026-11-08-ask-user-question-rpc-oneway.md)）
+3. 清理 `/Applications` 里的验收副本（`0.3.5 (pi-web 0.21.0).app` 等）——等子龙发话
+4. 后续候选：Windows（F4）、下载可取消（F6）、检查中反馈（F7）、失败建议（F8）、缩放档位（F9）、Dock/系统退出确认
 4. 每次发版同步：本页「最新正式版 / 版本历史」+ [QA](docs/QA-2026-11-01.md) + [发版清单](docs/RELEASE-CHECKLIST-0.2.0.md)

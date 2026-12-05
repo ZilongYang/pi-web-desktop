@@ -726,3 +726,69 @@ pi-web **0.21.0** 按 [ADR 0008](https://github.com/agegr/pi-web/blob/v0.21.0/do
    新会话里 `/ask-user-demo`），但**别同时把两个问卷工具都开着用**，否则模型选工具会摇摆。
 4. 若以后 pi-core 给工具定义加「前端中立」的卡片字段（ADR 0008「Upstream」一节），`ask_user` 可直接换成官方能力，
    rpiv 那条补丁线也就彻底可以退役了。
+
+## 16. 2026-12-05：补丁**退役**（子龙决定）
+
+§15.5 给了两条路（删 / 留着标注为历史兼容），子龙选「正式删掉」。本轮只做代码改动 + **本地提交**，
+**未 push / 未 tag / 未发 release**，版本号仍是 0.3.5，`sidecar.json` 未动。
+
+### 16.1 删了什么
+
+| 文件 | 处理 | 理由 |
+|---|---|---|
+| `scripts/patch-rpiv-ask-user-question.mjs` | **删除** | 0.21.0 起闸门 `mode === "rpc"` 恒假，补丁是空操作 |
+| `scripts/patch-pi-web-tui-mode.mjs` | **删除** | 上游自己已经是 `mode="tui"`；`--check` 只是把我们没做的事报成「已打补丁」，说法会误导人 |
+
+**调用点清查**：`git grep`（排除 `package-lock.json`）全仓库只有**文档引用**。
+`package.json` 的 `scripts`、`scripts/fetch-sidecar.mjs`、`.github/workflows/{ci,release}.yml`、
+postinstall、任何 `*.sh` 里**都没有**调用 —— 这两个脚本一直是手工跑的。
+所以「清调用点」实际只需要改文档；`npm run sidecar` 去掉它们后照常通过（见 16.4）。
+
+### 16.2 本机插件还原成 npm 原版
+
+`~/.pi/agent/npm/node_modules/@juicesharp/rpiv-ask-user-question/ask-user-question.ts`（2.16.0）用
+`node scripts/patch-rpiv-ask-user-question.mjs --revert` 还原后再删脚本：只回退「1 处闸门 + 1 段补丁注释」，
+`diff` 与 npm 原版逐字一致。打补丁时的版本另存到 `/tmp/piweb-nopatch-backup/`（临时文件，不入库）。
+
+### 16.3 `verify-ask-user-question.mjs`：**保留**，改成「上游行为回归验证」
+
+它不只是给补丁用的，但原来的宿主契约已经不对了，所以改法如下（不是简单留/删）：
+
+- 旧脚本把模拟宿主写成 `mode: "rpc"`（0.21.0 之前的 pi-web）。补丁一撤，闸门为真 → 全部走 RPC 路径
+  → **7 passed / 5 failed**（场景 1/2/3/6/7 挂载超时），这正是「补丁前」的行为。
+- 宿主契约改成 `mode: "tui"`（0.21.0 的 ADR 0008 #1870）后 → **47 passed / 1 failed**；唯一挂的是场景 [4]
+  「真 RPC 宿主」—— 那是**故意**没有 `custom()` 的 VSCode/Zed 类宿主，它必须如实声明 `mode="rpc"`。
+  给该场景单独加 `mode: "rpc"` → **51 passed / 0 failed**（与打补丁时期的断言数一致）。
+- 顺手删掉 `--before` 模式（它读补丁留下的 `.orig-2.15.0` 快照，补丁退役后不会再产生）与 `patched` 探测；
+  若插件里仍有 2026-11-08 补丁残留，脚本只**警告**不中断，免得把「上游回归」和「本地补丁状态」搅在一起。
+
+结论：补丁没了，这个脚本反而更有价值 —— 它现在验证的是「**npm 原版插件在 pi-web 0.21.0 的 tui 宿主下
+问卷完整**」，也就是本记录整件事的**上游回归护栏**。
+
+### 16.4 未动的连带产物
+
+- `scripts/patch-pi-web-collapse.mjs`（自定义消息默认折叠，`page-5976ad8c5a9c9775.js`，8 处引用）**保持原样**：
+  `npm run sidecar` 里仍然执行，输出 `[patch-collapse] 已 patch，跳过` + `安装后：折叠补丁已在位`。
+- `scripts/check-extension-host-compat.mjs`（只读审计）保留。
+- `PLAN-2026-11-25.md` / `PLAN-2026-11-29.md` / `RELEASE-CHECKLIST-0.2.0.md` 按「方案与清单原样存档」的规则**不改**。
+
+### 16.5 重建与验证
+
+| 项 | 结果 |
+|---|---|
+| `npm run sidecar` | **通过**，没有补丁步骤也照常跑完。manifest：`piWebVersion 0.21.0` / `piSdkVersion 1.8.0` / `nodeVersion 24.22.3` / `nodeVersionActual v24.22.3` / `darwin-arm64`；裁剪后 311MB / 20492 文件 → 总计 **428MB / 20494 文件**（与上次一致：旧 manifest 记的 20488 是不含后加运行痕迹的计数，磁盘上同样是 20494）。折叠补丁仍在位：`[patch-collapse] 已 patch，跳过：page-5976ad8c5a9c9775.js` |
+| `tauri build --bundles app` | **通过**，`Finished 1 bundle`，`Pi Web Desktop.app` **443.07 MiB**（10 条 dead-code warning，与本次改动无关） |
+| `npm run smoke` | **全绿**：`GET /` 200（1510ms）、`/api/sessions` 正常、`export` HTML 279.0 KB、run record 写入/清理、launcher 退出 101ms、端口释放 |
+| `cargo test` | **28 passed / 0 failed** |
+| `node scripts/verify-ask-user-question.mjs` | **51 passed / 0 failed**（npm 原版插件 + `mode="tui"` 宿主契约） |
+| `npm run smoke:app` | **未能执行**：`tauri-plugin-single-instance` 的 unix socket 被正在运行的 0.3.5 验收副本占用（详见下），4 项断言全挂 —— 不是本次改动引起 |
+| 真机问卷验收（多题标签栏 / Shift+Tab 回退 / 改答案 / Esc 只作废当前题） | ⏳ **待子龙退出那份 0.3.5 后补测** |
+
+**`smoke:app` 被什么挡住**：`tauri-plugin-single-instance` 在 macOS 上用
+`/tmp/<identifier>_si.sock`（identifier 是**构建期**写进二进制的 `com.zilong.piweb.desktop`，
+改 Info.plist 的 `CFBundleIdentifier` **不改变**这个 socket 名）。当时子龙那份
+`Pi Web Desktop 0.3.5 (pi-web 0.21.0).app`（PID 51720，plist id 为 `...-035pw0210`）正持有该 socket，
+新起的实例在插件 setup 里直接 `std::process::exit(0)`：退出码 0、零输出、连日志初始化都没走到。
+处理方式：**不 kill、不删 socket**，请子龙 ⌘Q 退出后补测（写这份记录时仍在等）。
+这也说明以后做隔离验收，`attach_policy: never` + 独立端口/配置目录**还不够**，必须让同一 `identifier`
+的实例先退出（或在构建期覆盖 identifier）。

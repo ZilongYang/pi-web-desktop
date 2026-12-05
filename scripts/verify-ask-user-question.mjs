@@ -1,11 +1,19 @@
 #!/usr/bin/env node
 /**
- * 离线验证 @juicesharp/rpiv-ask-user-question 在 **Pi Web Desktop 宿主契约** 下
- * 走的是完整 TUI 问卷，而不是退化的一题一个原生对话框。
+ * 离线验证 @juicesharp/rpiv-ask-user-question（npm 原版，**不打任何本地补丁**）在
+ * **Pi Web Desktop 0.21.0+ 宿主契约** 下走的是完整 TUI 问卷，而不是退化的一题一个
+ * 原生对话框 —— 即「上游行为回归验证」。
+ *
+ * 历史：2026-11-08 起因 pi-web 声明 mode="rpc" 但实际实现了 custom()，问卷被误降级成
+ * 单向对话框，仓库曾用 scripts/patch-rpiv-ask-user-question.mjs 打本地补丁绕过。
+ * pi-web **0.21.0** 按 ADR 0008 第 10 条（#1870）把扩展绑定改成 mode="tui"，原版插件的
+ * `mode === "rpc"` 闸门自然为假 → 本地补丁变成空操作，已于 2026-12 退役（见
+ * docs/BUG-2026-11-08-ask-user-question-rpc-oneway.md §16）。本脚本因此改成验证**上游**行为，
+ * 不再依赖补丁，也不再提供 --before（那需要补丁留下的原版快照，已不存在）。
  *
  * 为什么可以离线验证：Pi Web Desktop（@agegr/pi-web）的 extension UI 契约是
  * 确定的（见 .next/server/chunks/6429.js）：
- *   bindExtensions({ uiContext, mode: "rpc" })
+ *   bindExtensions({ uiContext, mode: "tui" })   // 0.21.0 起
  *   ui.custom(factory, options) -> Promise<result>
  *     component = factory(tui, theme, keybindings, done)
  *     width = options.overlayOptions?.width ?? 92
@@ -20,8 +28,7 @@
  * pi 自己的扩展加载方式一致），以及已安装该插件（npm:@juicesharp/rpiv-ask-user-question）。
  *
  * 用法:
- *   node scripts/verify-ask-user-question.mjs            # 验证「补丁后」
- *   node scripts/verify-ask-user-question.mjs --before   # 用 npm 原版复现「补丁前」的 bug
+ *   node scripts/verify-ask-user-question.mjs
  *   PI_AGENT_DIR=/path/to/agent node scripts/verify-ask-user-question.mjs
  *
  * 退出码：0 = 期望全部成立；1 = 有失败。
@@ -51,24 +58,7 @@ if (!fs.existsSync(path.join(PI_NM, "@earendil-works", "pi-coding-agent"))) {
 	die(`pi ${PI_VERSION} 的 SDK 不在 ${PI_NM}，无法做模块别名。`);
 }
 
-const BEFORE = process.argv.includes("--before");
-const ORIGINAL_SNAPSHOT = path.join(PLUGIN_DIR, "ask-user-question.ts.orig-2.15.0");
-let workPluginDir = PLUGIN_DIR;
-let cleanupBeforeDir;
-if (BEFORE) {
-	if (!fs.existsSync(ORIGINAL_SNAPSHOT)) {
-		die(`--before 需要原版快照：${ORIGINAL_SNAPSHOT}\n（先执行过 patch 脚本后才会留下它；或用 --revert 还原后自行备份）`);
-	}
-	// 复制到 npm 目录内：借 ~/.pi/agent/npm/node_modules 解析 @juicesharp/rpiv-config 等裸导入。
-	workPluginDir = fs.mkdtempSync(path.join(NPM_DIR, ".verify-aq-orig-"));
-	fs.cpSync(PLUGIN_DIR, workPluginDir, {
-		recursive: true,
-		filter: (src) => !/\.(orig|bak)-/.test(path.basename(src)),
-	});
-	fs.copyFileSync(ORIGINAL_SNAPSHOT, path.join(workPluginDir, "ask-user-question.ts"));
-	cleanupBeforeDir = () => fs.rmSync(workPluginDir, { recursive: true, force: true });
-	process.on("exit", cleanupBeforeDir);
-}
+const workPluginDir = PLUGIN_DIR;
 
 const pluginVersion = (() => {
 	try {
@@ -78,7 +68,9 @@ const pluginVersion = (() => {
 	}
 })();
 const pluginSource = fs.readFileSync(path.join(workPluginDir, "ask-user-question.ts"), "utf8");
-const patched = pluginSource.includes("LOCAL PATCH (2026-11-08");
+if (pluginSource.includes("LOCAL PATCH (2026-11-08")) {
+	console.warn("[verify-aq] 注意：插件里仍有已退役的 2026-11-08 本地补丁（patch-rpiv-ask-user-question.mjs 已被删除，请还原成 npm 原版后再验）。");
+}
 
 const piRequire = createRequire(path.join(PI_NM, "@earendil-works/pi-coding-agent/package.json"));
 const { createJiti } = await import(pathToFileURL(piRequire.resolve("jiti")).href);
@@ -137,8 +129,7 @@ const WIDTH = 92; // pi-web getCustomUiWidth() 默认值
 const ROWS = 40; // pi-web TUI shim 默认值
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
-// 未打补丁时 TUI 路径不会挂载：把等待缩短，快速给出结论而不是干等。
-const MOUNT_TIMEOUT = patched ? 20000 : 3000;
+const MOUNT_TIMEOUT = 20000;
 async function until(pred, label, timeoutMs = MOUNT_TIMEOUT) {
 	const start = Date.now();
 	while (!pred()) {
@@ -161,8 +152,11 @@ function check(cond, label, extra) {
 
 /** 复刻 pi-web 的 createExtensionUiContext() + requestExtensionCustomUi()。 */
 class PiWebHost {
-	constructor({ withCustom = true, customImpl, dialogAnswers = [] } = {}) {
+	constructor({ withCustom = true, customImpl, dialogAnswers = [], mode = "tui" } = {}) {
 		this.withCustom = withCustom;
+		// pi-web 0.21.0 起扩展绑定为 mode="tui"（ADR 0008 #1870）；
+		// 只有「真 RPC 宿主」场景才显式声明 mode="rpc"。
+		this.mode = mode;
 		this.customImpl = customImpl;
 		this.dialogAnswers = [...dialogAnswers];
 		this.selects = [];
@@ -189,7 +183,7 @@ class PiWebHost {
 		if (withCustom) this.ui.custom = (factory, options) => this.mount(factory, options);
 	}
 	get ctx() {
-		return { hasUI: true, mode: "rpc", cwd: process.cwd(), isProjectTrusted: () => true, ui: this.ui };
+		return { hasUI: true, mode: this.mode, cwd: process.cwd(), isProjectTrusted: () => true, ui: this.ui };
 	}
 	get width() {
 		const opts = this.options?.overlayOptions;
@@ -357,7 +351,8 @@ async function scenarioSingleQuestion() {
 
 async function scenarioNativeRpcHost() {
 	console.log("\n[4] 真 RPC 宿主（无 custom，只有 select/input）—— 回归：仍走原生对话框");
-	const host = newHost({ withCustom: false, dialogAnswers: ["1. Postgres — 关系型", "2. 进程内 — 本地"] });
+	// 真 RPC 宿主（VSCode 挂件 / Zed 这类 ACP 客户端）如实声明 mode="rpc"，且没有 custom()。
+	const host = newHost({ withCustom: false, mode: "rpc", dialogAnswers: ["1. Postgres — 关系型", "2. 进程内 — 本地"] });
 	const d = (await tool.execute("call-4", { questions: [q1(), q2()] }, undefined, undefined, host.ctx)).details ?? {};
 	check(host.selects.length === 2, "原生 select 被调用 2 次", host.selects.length);
 	check(d.cancelled === false && d.answers?.length === 2, "RPC 路径拿到 2 个答案", d.answers?.map((a) => a.answer));
@@ -437,38 +432,17 @@ async function scenarioPreview() {
 	check(d.cancelled === false && d.answers?.[0]?.answer === "布局 A", "preview 场景仍可正常选择", d.answers?.[0]);
 }
 
-console.log(`[verify-aq] ${BEFORE ? "补丁前（npm 原版）复现" : "补丁后验证"}：插件 ${pluginVersion}（${patched ? "已打 TUI 路径补丁" : "未打补丁"}），pi ${PI_VERSION}，宿主 = Pi Web Desktop 契约模拟 ${WIDTH}x${ROWS}`);
+console.log(`[verify-aq] 上游行为回归验证（npm 原版插件，无本地补丁）：插件 ${pluginVersion}，pi ${PI_VERSION}，宿主 = Pi Web Desktop 0.21.0 契约模拟 ${WIDTH}x${ROWS}（mode="tui"）`);
 
-/** --before：原版应表现为「一题一个原生对话框」，ui.custom() 从未挂载。 */
-async function scenarioBefore() {
-	console.log("\n[before] npm 原版：3 题问卷退化为原生对话框走查（复现 bug）");
-	const host = newHost({ dialogAnswers: ["1. Postgres — 关系型", "2. 进程内 — 本地", "1. Docker — 容器"] });
-	const d = (await tool.execute("before-1", three, undefined, undefined, host.ctx)).details ?? {};
-	check(host.component === undefined, "ui.custom() 没有被调用（没有自定义面板）", host.component);
-	check(host.selects.length === 3, "3 题 = 3 个独立原生 select（一问一屏）", host.selects.length);
-	check(host.renders.length === 0, "没有产生任何自定义渲染行");
-	check(d.cancelled === false && d.answers?.length === 3, "原版同样能拿到 3 个答案", d.answers?.map((a) => a.answer));
-
-	console.log("\n[before] 中途关掉一个对话框 = 整份问卷作废（DECLINE）");
-	const host2 = newHost({ dialogAnswers: ["1. Postgres — 关系型", undefined] });
-	const result = await tool.execute("before-2", { questions: [q1(), q2()] }, undefined, undefined, host2.ctx);
-	const d2 = result.details ?? {};
-	check(d2.cancelled === true, "cancelled=true", d2.cancelled);
-	check(d2.answers?.length === 1, "只有第 1 题落进 details", d2.answers?.map((a) => a.answer));
-	check(/cancel|declin|取消/i.test(result.content?.[0]?.text ?? ""), "模型侧只收到 DECLINE 语义");
-}
-
-const scenarios = BEFORE
-	? [["[before]", scenarioBefore]]
-	: [
-			["[1]", scenarioTuiPath],
-			["[2]", scenarioEscape],
-			["[3]", scenarioSingleQuestion],
-			["[4]", scenarioNativeRpcHost],
-			["[5]", scenarioUnrenderableCustom],
-			["[6]", scenarioMultiSelect],
-			["[7]", scenarioPreview],
-		];
+const scenarios = [
+	["[1]", scenarioTuiPath],
+	["[2]", scenarioEscape],
+	["[3]", scenarioSingleQuestion],
+	["[4]", scenarioNativeRpcHost],
+	["[5]", scenarioUnrenderableCustom],
+	["[6]", scenarioMultiSelect],
+	["[7]", scenarioPreview],
+];
 
 for (const [label, fn] of scenarios) {
 	try {

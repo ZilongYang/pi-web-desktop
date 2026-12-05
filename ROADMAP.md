@@ -54,8 +54,10 @@
 
 - **扩展宿主能力兼容（上游）**：pi-core 的扩展契约只有 `tui`/`rpc` 两档，pi-web 是"rpc + 实现了 custom"的超集宿主，
   导致按契约写法的插件在本 App 里静默降级。**2026-12-05：pi-web 0.21.0 已按 ADR 0008 把这档改报成 `mode="tui"`（上游 #1870），
-  这一层降级自动消失**，本仓库的插件级补丁（`scripts/patch-rpiv-ask-user-question.mjs`）随之变成空操作、宿主 `mode="tui"` 实验脚本
-  （`scripts/patch-pi-web-tui-mode.mjs`）也不再需要。剩下的尾巴：是否正式删掉这两个脚本/补丁，**等子龙看完评估（[BUG 记录](docs/BUG-2026-11-08-ask-user-question-rpc-oneway.md) §15）再定**。
+  这一层降级自动消失**，本仓库的插件级补丁（`patch-rpiv-ask-user-question.mjs`）随之变成空操作、宿主 `mode="tui"` 实验脚本
+  （`patch-pi-web-tui-mode.mjs`）也不再需要。**2026-12-05 子龙定：两个脚本已删除（退役）**，本机 rpiv 插件还原成 npm 原版，
+  `scripts/verify-ask-user-question.mjs` 改成「上游行为回归验证」（宿主契约 `mode="tui"`，51/51 通过）—— 详见
+  [BUG 记录](docs/BUG-2026-11-08-ask-user-question-rpc-oneway.md) §16。
 
 ### P2 — 体验打磨
 
@@ -121,7 +123,8 @@
 当前状态：**正式版 v0.3.5 已发布**（2026-12-05；内置 pi-web **0.21.0** / pi SDK 1.8.0 / Node 24.22.3，子龙本机验收通过后才 tag）。GitHub Latest 与正式通道清单均已指向 `0.3.5`；beta 通道清单仍指 `0.3.4-beta.3`（未动）。无待发版。
 
 1. 子龙把更新通道切回「正式版」并在 App 内真实升到 0.3.5（重点看：文件查看器就地编辑、扩展网页卡片、输入框可增高到 30%）
-2. 顺带定：RPIV 本地补丁与 `patch-pi-web-tui-mode.mjs` 在 0.21.0 下已变空操作，是否删（[BUG §15](docs/BUG-2026-11-08-ask-user-question-rpc-oneway.md)）——**下一件事，本次发版未动**
+2. 已办：RPIV 本地补丁与 `patch-pi-web-tui-mode.mjs` **已退役**（两个脚本删除、本机插件还原 npm 原版、verify 改成上游回归验证，
+   [BUG §16](docs/BUG-2026-11-08-ask-user-question-rpc-oneway.md)）；本次只做了**本地提交**，未 push / 未 tag，是否为此出 0.3.6 等子龙定
 3. 清理 `/Applications` 里的验收副本（`0.3.5 (pi-web 0.21.0).app` 等）——等子龙发话
 4. 下一轮升级：等上游 pi-web 新正式版（`gh release list -R agegr/pi-web`）再走「升级 → 本机验收 → tag 发版」
 5. 后续候选：Windows（F4）、下载可取消（F6）、检查中反馈（F7）、失败建议（F8）、缩放档位（F9）、Dock/系统退出确认

@@ -317,3 +317,22 @@
 - [x] 发布记录：本清单 + [QA](QA-2026-11-01.md) + [ROADMAP](../ROADMAP.md) + [PLAN-2026-11-29](PLAN-2026-11-29.md) 事后补记
 - [ ] `/Applications` 里的验收副本清理（`0.3.4-beta.3 (pi-web 0.20.0).app`、`0.3.4 (pi-web 0.20.0).app`）——等子龙发话
 - [ ] 子龙把更新通道切回「正式版」并在 App 内真实升到 0.3.4
+## 0.3.5（正式版；内置 pi-web 0.21.0 / SDK 1.8.0 / Node 24.22.3）
+相对 0.3.4 只升级内置 pi-web（0.20.0 → 0.21.0，SDK 1.7.0 → 1.8.0），Node 不变，壳侧只递增版本号。
+- [x] `sidecar.json`：`piWebVersion` `0.20.0` → **`0.21.0`**（`nodeVersion` 24.22.3 不动）；重抓后 manifest = `0.21.0 / 1.8.0 / v24.22.3`，8 个 `@earendil-works/*` 全 1.8.0
+- [x] 壳版本号 `0.3.4` → **`0.3.5`**（`package.json` / `package-lock.json` 2 处 / `src-tauri/Cargo.toml` / `src-tauri/tauri.conf.json`）+ `Cargo.lock` 随 cargo 同步 + `menu.rs` 夹具 `app 0.3.5 / pi_web 0.21.0 / pi_sdk 1.8.0`
+- [x] `npm run smoke` 全绿、`cargo test` 28 项全过、`tauri build`（adhoc，449.93 MiB）、`smoke:app` 六项全绿
+- [x] 本机验收版隔离副本 `/Applications/Pi Web Desktop 0.3.5 (pi-web 0.21.0).app`（端口 30344、配置目录 `com.zilong.piweb.desktop-035pw0210`，用 `PIWEB_CONFIG_DIR` 隔离）
+- [x] 子龙本机验收 **通过**（2026-12-05）
+- [x] 提交 `a89e9a6` + push master（`5be995e..a89e9a6`）
+- [x] tag `v0.3.5`（附注 tag，**无 `-beta` 后缀**）并推送；远端 tag 对象 `6c57ee2` → 提交 `a89e9a6`
+- [x] ci `47522061635` / release `47522169525`（约 5m30s）双双成功，同提交 `a89e9a6`
+- [x] Release `v0.3.5` = **正式版**（`isPrerelease=false`、`isDraft=false`），8 资产齐全；GitHub Latest 从 v0.3.4 → **v0.3.5**
+- [x] Release notes 由 CI 占位文案换成中文正文（内置三版本 / 相对 0.3.4 变化 / 验证 / 安装说明），`gh release edit` 后仍是正式版
+- [x] 通道核对：`releases/latest` → **v0.3.5**（prerelease=false）；`releases/latest/download/latest.json` version = **0.3.5**；`channel-beta/latest.json` version 仍 **0.3.4-beta.3** 且 pub_date 未变（beta 通道未被触碰）
+- [x] 签名与包内版本一致：`.sig` trusted comment `version:0.3.5`；包内 `CFBundleShortVersionString` / `CFBundleVersion` 均 **0.3.5**；`latest.json` 的 signature 与已发布 `.sig` 逐字节相同
+- [x] 资产可达性：`latest.json` / `.app.tar.gz` / `.app.tar.gz.sig` / 两个 `.dmg` / 两个 `.zip` / `SHA256SUMS` HEAD 全部 **200**；下载的 `.app.tar.gz` SHA256 与 `SHA256SUMS` 一致
+- [x] 发布记录：本清单 + [QA](QA-2026-11-01.md) + [ROADMAP](../ROADMAP.md) + [PLAN-2026-11-29](PLAN-2026-11-29.md) 事后补记
+- [ ] 子龙把更新通道切回「正式版」并在 App 内真实升到 0.3.5
+- [ ] `/Applications` 里验收副本（`0.3.5 (pi-web 0.21.0).app` 等）清理——等子龙发话
+- [ ] RPIV 补丁 / `patch-pi-web-tui-mode.mjs` 退役（0.21.0 下已为空操作）——**下一件事，本次未动**

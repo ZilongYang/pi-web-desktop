@@ -729,8 +729,9 @@ pi-web **0.21.0** 按 [ADR 0008](https://github.com/agegr/pi-web/blob/v0.21.0/do
 
 ## 16. 2026-12-05：补丁**退役**（子龙决定）
 
-§15.5 给了两条路（删 / 留着标注为历史兼容），子龙选「正式删掉」。本轮只做代码改动 + **本地提交**，
-**未 push / 未 tag / 未发 release**，版本号仍是 0.3.5，`sidecar.json` 未动。
+§15.5 给了两条路（删 / 留着标注为历史兼容），子龙选「正式删掉」。代码改动是 `449e9b7`（**只本地提交，未 push / 未 tag / 未发 release**，
+当时版本号 0.3.5，`sidecar.json` 未动）。随后 0.3.6（`709b3c1` → `75a5ded`）由另一条线发布，
+**本文 16.5 / 16.6 的重建与真机验收是基于 0.3.6 HEAD `75a5ded` 补做的**（仍未改版本号、未改 `sidecar.json`）。
 
 ### 16.1 删了什么
 
@@ -777,18 +778,37 @@ postinstall、任何 `*.sh` 里**都没有**调用 —— 这两个脚本一直�
 | 项 | 结果 |
 |---|---|
 | `npm run sidecar` | **通过**，没有补丁步骤也照常跑完。manifest：`piWebVersion 0.21.0` / `piSdkVersion 1.8.0` / `nodeVersion 24.22.3` / `nodeVersionActual v24.22.3` / `darwin-arm64`；裁剪后 311MB / 20492 文件 → 总计 **428MB / 20494 文件**（与上次一致：旧 manifest 记的 20488 是不含后加运行痕迹的计数，磁盘上同样是 20494）。折叠补丁仍在位：`[patch-collapse] 已 patch，跳过：page-5976ad8c5a9c9775.js` |
-| `tauri build --bundles app` | **通过**，`Finished 1 bundle`，`Pi Web Desktop.app` **443.07 MiB**（10 条 dead-code warning，与本次改动无关） |
+| `tauri build --bundles app` | **通过**（`APPLE_SIGNING_IDENTITY="-"` 整包 ad-hoc 签名），`Finished 1 bundle`，`Pi Web Desktop.app` **449.92 MiB**；`codesign --verify --deep --strict` 通过（`Sealed Resources version=2 rules=13 files=20509`）。注：不带 `APPLE_SIGNING_IDENTITY` 时 Tauri 只做 linker 签名（无 `_CodeSignature`、`Sealed Resources=none`），验签必失败 |
 | `npm run smoke` | **全绿**：`GET /` 200（1510ms）、`/api/sessions` 正常、`export` HTML 279.0 KB、run record 写入/清理、launcher 退出 101ms、端口释放 |
 | `cargo test` | **28 passed / 0 failed** |
 | `node scripts/verify-ask-user-question.mjs` | **51 passed / 0 failed**（npm 原版插件 + `mode="tui"` 宿主契约） |
-| `npm run smoke:app` | **未能执行**：`tauri-plugin-single-instance` 的 unix socket 被正在运行的 0.3.5 验收副本占用（详见下），4 项断言全挂 —— 不是本次改动引起 |
-| 真机问卷验收（多题标签栏 / Shift+Tab 回退 / 改答案 / Esc 只作废当前题） | ⏳ **待子龙退出那份 0.3.5 后补测** |
+| `npm run smoke:app` | **通过 6/6**（期望版本 0.3.6）：启动并正常退出、日志有启动行、窗口几何落盘 2560×1720 @ (1024,466)、侧车真的在服务、探针输出正常、启动时恢复 1000×680 @ (120,140) |
+| 真机问卷验收 | **通过**，见 16.6（在 0.3.6 的隔离副本、未打补丁的 npm 原版插件上做的） |
 
-**`smoke:app` 被什么挡住**：`tauri-plugin-single-instance` 在 macOS 上用
+**`smoke:app` 第一次为什么跑不了（已解决，值得记住）**：`tauri-plugin-single-instance` 在 macOS 上用
 `/tmp/<identifier>_si.sock`（identifier 是**构建期**写进二进制的 `com.zilong.piweb.desktop`，
 改 Info.plist 的 `CFBundleIdentifier` **不改变**这个 socket 名）。当时子龙那份
 `Pi Web Desktop 0.3.5 (pi-web 0.21.0).app`（PID 51720，plist id 为 `...-035pw0210`）正持有该 socket，
 新起的实例在插件 setup 里直接 `std::process::exit(0)`：退出码 0、零输出、连日志初始化都没走到。
-处理方式：**不 kill、不删 socket**，请子龙 ⌘Q 退出后补测（写这份记录时仍在等）。
-这也说明以后做隔离验收，`attach_policy: never` + 独立端口/配置目录**还不够**，必须让同一 `identifier`
-的实例先退出（或在构建期覆盖 identifier）。
+处理方式：**不 kill、不删 socket**，请子龙 ⌘Q 退出后重测，随即 6/6 全绿。
+结论（下次验收直接照着做）：`attach_policy: never` + 独立端口/配置目录**还不够**，必须让同一 `identifier`
+的实例先退出。
+
+### 16.6 真机问卷验收（0.3.6 隔离副本 · npm 原版插件 · **无任何补丁**）
+
+环境：`/Applications/Pi Web Desktop 0.3.6 (pi-web 0.21.0, 无补丁验证).app`（`ditto` 复制构建产物 + plist id 改
+`…-036pw0210-nopatch` + 重签 adhoc），配置目录 `…-036pw0210-nopatch`、端口 **30345**、`attach_policy: never`、通道 beta。
+插件是 `--revert` 后的 npm 原版 2.16.0（`grep -c 'LOCAL PATCH (2026-11-08'` = **0**，闸门是原文
+`mode === "rpc" && hasDialogUI(ctx.ui)`）。
+
+| 验收点 | 结果 | 截图（`/tmp/piweb-nopatch-shots/`） |
+|---|---|---|
+| 应用与插件版本 | 首页显示 `web v0.21.0 · pi v1.8.0`；侧车 30345 `GET /` 200 | `01-app-launched.png` |
+| **多题标签栏** | 3 题问卷以 `扩展面板` + 标签栏呈现：`← □ 数据库 □ 部署方式 □ 日志级别 ✓ Submit →`；答过的题变成实心 ■ | `03-questionnaire-q1.png`、`04-q2-after-enter.png` |
+| **Shift+Tab 回退** | 答完第 1 题自动进第 2 题，`Shift+Tab` 退回第 1 题，光标停在**原来选的那一项**（`1. Postgres ✔`） | `05-shift-tab-back-to-q1.png` |
+| **改答案** | 在第 1 题 `↓` 到 MySQL 后 `Enter`：`2. MySQL ✔`，Postgres 的钩去掉 → 覆盖成功 | `06-answer-changed-mysql.png` |
+| **Esc 的语义（与任务书预期不同，需更正）** | 第 1、2 题已答、停在第 3 题时按 `Esc` → **整份问卷作废**（模型回「问卷已发出，但你选择了放弃回答（Esc）」）。这不是 0.21.0 的回归：本记录 §4.3 早就写明「Esc / 取消 = 整份问卷作废」，`verify-ask-user-question.mjs` 的场景 [2] 也是这么断言的（`cancelled === true`），插件 locales 里只有 `hint.cancel` = 「Esc 取消」，**没有**「跳过单题」的键。打补丁时期行为完全相同 | `07-q1-q2-answered-q3-before-esc.png`、`08-esc-voids-whole-questionnaire.png` |
+| 收尾 | 退出后进程全清、无孤儿侧车、端口 30345 释放、`config.json` 由正常退出路径写了窗口几何；临时副本、临时配置目录已删 | — |
+
+截图口径：全程 `orca computer list-windows --app pid:<自己的 pid>` 取 window id，
+再用 `screencapture -l <window id>` **单窗截图**，没有全屏截图，没有碰别人的窗口。

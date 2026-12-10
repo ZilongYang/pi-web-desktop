@@ -10,9 +10,9 @@
 **自带 Node 运行时 + 内置 pi-web**，双击即用，与 `pi` CLI / 浏览器版共享 `~/.pi/agent`。
 
 - 仓库：<https://github.com/ZilongYang/pi-web-desktop>（MIT）
-- 最新正式版：**v0.3.6**（内置 pi-web **0.21.0** / pi SDK **1.8.0** / Node 24.22.3；相对 0.3.5 只改更新器——支持代理；2026-12-05 发布）
-- 测试通道最新：**v0.3.6-beta.1**（Pre-release，已被 v0.3.6 正式版覆盖）
-- 待发版：**v0.3.7**（内置 pi-web **0.22.0** / pi SDK **1.9.0** / Node 24.22.3）——自动化全绿、本机已装隔离副本，**待子龙验收**；未 push / 未 tag / 未发版
+- 最新正式版：**v0.3.7**（内置 pi-web **0.22.0** / pi SDK **1.9.0** / Node 24.22.3；相对 0.3.6 只升级内置 pi-web，壳侧递增版本号 + 对齐 `menu.rs` 夹具；2026-12-10 发布）
+- 测试通道最新：**v0.3.6-beta.1**（Pre-release，已被 v0.3.7 正式版覆盖；beta 通道清单仍指它）
+- 待发版：**无**——等上游 pi-web 下一个正式版再走「升级 → 本机验收 → tag 发版」
 - 平台：macOS 14+ arm64（Windows 代码路径已写、未验证；Linux 未做）
 
 ### 两条硬规则
@@ -94,13 +94,13 @@
 | — | 内置 pi-web 0.18.0 → **0.19.0**（pi SDK 1.6.1），Node 保持 24.22.3；0.19 的 `frame-ancestors 'self'` / `X-Frame-Options: SAMEORIGIN` 只限制被嵌入，壳是顶层加载不受影响（[PLAN](docs/PLAN-2026-11-28.md)） | 0.3.4-beta.2 |
 | — | 内置 pi-web 0.19.0 → **0.20.0**（pi SDK 1.7.0），Node 保持 24.22.3；0.20 新增文件树内管理文件、上传文件夹、扩展斜杠命令参数补全、批量删自定义 provider 模型；pi 1.7.0 唯一 breaking 是移除遥测（本壳零引用）（[PLAN](docs/PLAN-2026-11-29.md)） | 0.3.4-beta.3 |
 | — | 内置 pi-web 0.20.0 → **0.21.0**（pi SDK **1.8.0**），Node 保持 24.22.3；上游把扩展绑定改成 `ctx.mode="tui"`（ADR 0008 / #1870）→ 按契约写的插件不再降级，RPIV 本地补丁变空操作；新增扩展网页卡片、文件查看器就地编辑、输入框可增高到视口 30% | 0.3.5 |
-| — | 内置 pi-web 0.21.0 → **0.22.0**（pi SDK **1.9.0**），Node 保持 24.22.3；上游新增扩展自定义页眉/页脚（`ctx.ui.setHeader/setFooter`）、`stop_subagent`、`@` 菜单显式路径补全、设置 › 模型可编辑 `samplingParams`、终端标题栏「+」同文件夹开第二个终端、项目菜单「Archive all sessions」；pi 1.9.0 带来 Google AI Ultra 登录与 codemode `api()` 查工具；折叠补丁锚点未变（仍命中） | 0.3.7（待验收） |
+| — | 内置 pi-web 0.21.0 → **0.22.0**（pi SDK **1.9.0**），Node 保持 24.22.3；上游新增扩展自定义页眉/页脚（`ctx.ui.setHeader/setFooter`）、`stop_subagent`、`@` 菜单显式路径补全、设置 › 模型可编辑 `samplingParams`、终端标题栏「+」同文件夹开第二个终端、项目菜单「Archive all sessions」；pi 1.9.0 带来 Google AI Ultra 登录与 codemode `api()` 查工具；折叠补丁锚点未变（仍命中） | 0.3.7 |
 
 ## 版本历史
 
 | 版本 | 内容 |
 |---|---|
-| 0.3.7（待验收） | 内置 pi-web 升 **0.22.0**（pi SDK **1.9.0**），Node 保持 24.22.3；上游新增扩展自定义页眉/页脚、`stop_subagent`、`@` 菜单显式路径补全、设置 › 模型可编辑 `samplingParams`、终端「+」同文件夹开第二个终端（标签 name (2)/(3)）、项目「Archive all sessions」、安卓/手机输入若干修复；pi 1.9.0 含 Google AI Ultra 登录、codemode 描述精简与 `api()` 工具查找；壳侧只递增版本号（0.3.6 → 0.3.7），折叠补丁锚点未变 |
+| 0.3.7 | 正式版：内置 pi-web 升 **0.22.0**（pi SDK **1.9.0**），Node 保持 24.22.3；上游新增扩展自定义页眉/页脚、`stop_subagent`、`@` 菜单显式路径补全、设置 › 模型可编辑 `samplingParams`、终端「+」同文件夹开第二个终端（标签 name (2)/(3)）、项目「Archive all sessions」、桌面打开光标直接落输入框，修复含无头 tui 扩展界面恢复；pi 1.9.0 含 Google AI Ultra 登录、codemode 描述精简与 `api()` 工具查找；壳侧只递增版本号（0.3.6 → 0.3.7）+ 对齐 `menu.rs` 夹具，折叠补丁锚点未变 |
 | 0.3.6 | 正式版：与 0.3.6-beta.1 代码相同，壳版本号定稿为 0.3.6；**更新器支持代理**（环境变量优先 → `config.proxy` 探活 → 失败直连重试）。内置 pi-web / SDK / Node 与 0.3.5 相同 |
 | 0.3.6-beta.1 | 测试版：**更新器支持代理**。此前 `reqwest` 只认 `HTTP(S)_PROXY` 环境变量、不读 macOS 系统代理，GUI 启动时环境里没有 → 直连 GitHub（实测 40–120 KB/s，126 MB 要 20 分钟）；现按「环境变量优先 → `config.proxy` 探活 → 失败直连重试」三层取代理，走 127.0.0.1:7890 实测 1.66 MB/s（约 76 秒）。内置 pi-web / SDK / Node 与 0.3.5 相同 |
 | 0.3.5 | 正式版：内置 pi-web 升 **0.21.0**（pi SDK **1.8.0**），Node 保持 24.22.3；上游新增扩展网页卡片（ADR 0008，含 `ctx.mode` 改报 `tui`，RPIV 本地补丁随之变空操作）、文件查看器就地编辑（ADR 0009）、输入框可增高到视口 30%、韩语界面、设置未保存草稿关闭确认、登录密码显示，另有一批 worktree/会话/子 Agent/MCP 修复 |
@@ -124,11 +124,11 @@
 
 ## 下次继续
 
-当前状态：**待验收 v0.3.7**（内置 pi-web 0.22.0 / pi SDK 1.9.0，壳 0.3.7）。已构建（448.48 MiB）并装成隔离副本 `/Applications/Pi Web Desktop 0.3.7 (pi-web 0.22.0).app`（端口 30346、配置目录 `…-037pw0220`），`smoke` / `cargo test` / `smoke:app` 全绿；**只做了本地提交，未 push / 未 tag / 未发版**。已发布的最新正式版仍是 v0.3.6。
+当前状态：**v0.3.7 已发布为最新正式版**（内置 pi-web 0.22.0 / pi SDK 1.9.0 / Node 24.22.3，壳 0.3.7，2026-12-10）。`ci` / `release` 双绿，Release 为正式版、8 资产齐全，GitHub Latest = v0.3.7，正式通道清单 → 0.3.7，beta 通道清单未动（仍 0.3.6-beta.1）。证据见 [QA 的 0.3.7 发布记录](docs/QA-2026-11-01.md) 与 [发版清单 0.3.7 节](docs/RELEASE-CHECKLIST-0.2.0.md)。
 
-1. **子龙验收 0.3.7 隔离副本**（重点：扩展自定义页眉/页脚、`stop_subagent`、`@` 菜单显式路径、设置 › 模型的 `samplingParams`、终端「+」多标签）；通过后才 push / tag / 发版
+1. **子龙把更新通道切回「正式版」**并在 App 内真实升到 0.3.7（0.3.6 → 0.3.7 应直接检测到；顺便再看一次下载速度）
 2. 节点实测（2026-12-05 23:06）：`rn01-hy2` 最快（45 秒持续 **5.6 MB/s**），`rn01-reality` 1.5 MB/s，其余 ≤220 KB/s；`auto` 组按**延迟**选节点，可能选到带宽差的节点——下载慢时先看 `proxy` 当前选中项
-3. 清理 `/Applications` 里的验收副本（`0.3.5 (pi-web 0.21.0).app`、`backup-2209` 等）——等子龙发话；本次新副本也不得擅自删
+3. 清理 `/Applications` 里的验收副本（`0.3.7 (pi-web 0.22.0).app`、`0.3.5 (pi-web 0.21.0).app`、`backup-2209` 等）——等子龙发话；不得擅自删
 4. 下一轮升级：等上游 pi-web 新正式版（`gh release list -R agegr/pi-web`）再走「升级 → 本机验收 → tag 发版」
 5. 后续候选：Windows（F4）、下载可取消（F6）、检查中反馈（F7）、失败建议（F8）、缩放档位（F9）、Dock/系统退出确认
 6. 每次发版同步：本页「最新正式版 / 版本历史」+ [QA](docs/QA-2026-11-01.md) + [发版清单](docs/RELEASE-CHECKLIST-0.2.0.md)

@@ -361,3 +361,23 @@
 - [x] Release `v0.3.6` = **Latest**（`isPrerelease=false`、`isDraft=false`），8 资产齐全
 - [x] 通道核对：`releases/latest/download/latest.json` → **`0.3.6`**（`pub_date` 2026-12-05T15:24:51Z）；`channel-beta/latest.json` 仍 **`0.3.6-beta.1`**（未动）
 - [ ] 子龙把更新通道切回「正式版」并在 App 内真实升到 0.3.6（顺便看下载速度）
+
+## 0.3.7（正式版；内置 pi-web 0.22.0 / SDK 1.9.0 / Node 24.22.3）
+相对 0.3.6 只升级内置 pi-web（0.21.0 → 0.22.0，SDK 1.8.0 → 1.9.0），Node 不变，壳侧只递增版本号 + 对齐 `menu.rs` 夹具。
+- [x] `sidecar.json`：`piWebVersion` `0.21.0` → **`0.22.0`**（`nodeVersion` 24.22.3 不动，0.22.0 engines 仍 `>=22.19.0`）；重抓后 manifest = `0.22.0 / 1.9.0 / v24.22.3`，8 个 `@earendil-works/*` 全 1.9.0
+- [x] 壳版本号 `0.3.6` → **`0.3.7`**（`package.json` / `package-lock.json` 2 处 / `src-tauri/Cargo.toml` / `src-tauri/tauri.conf.json`）+ `Cargo.lock` 随 cargo 同步；`menu.rs` 夹具此前落后两版（还写着 app 0.3.5 / pi-web 0.21.0），一并对齐成 app 0.3.7 / pi_web 0.22.0 / pi_sdk 1.9.0
+- [x] 折叠补丁 `scripts/patch-pi-web-collapse.mjs` 未改，0.22.0 上仍命中（chunk 换名为 `page-f084f2fd7d0759f3.js`，8 个引用）
+- [x] `npm run smoke` 全绿、`cargo test` **30 项**全过、`tauri build`（adhoc，448.48 MiB）、`smoke:app` 六项全绿（冷启动首次曾挂 1 项「侧车没在监听」，重跑两次均 6/6，判定为 505MB 新副本首启扫描，与 0.22.0 无关）
+- [x] 本机验收版隔离副本 `/Applications/Pi Web Desktop 0.3.7 (pi-web 0.22.0).app`（端口 30346、配置目录 `com.zilong.piweb.desktop-037pw0220`，用 `PIWEB_CONFIG_DIR` 隔离）
+- [x] 子龙本机验收 **通过**（2026-12-10）
+- [x] 提交 `61d7004` + push master（`bf71171..61d7004`）
+- [x] tag `v0.3.7`（附注 tag，**无 `-beta` 后缀**）并推送；远端 tag 对象 `9402fff` → 提交 `61d7004`
+- [x] ci `48493496680`（约 2m03s）/ release `48493576587`（约 13m14s）双双成功，同提交 `61d7004`
+- [x] Release `v0.3.7` = **正式版**（`isPrerelease=false`、`isDraft=false`），8 资产齐全；GitHub Latest 从 v0.3.6 → **v0.3.7**
+- [x] Release notes 由 CI 占位文案换成中文正文（内置三版本 / 为什么壳升到 0.3.7 / 0.22.0 对外变化 / 验证 / 安装说明），`gh release edit` 后仍是正式版
+- [x] 通道核对：`releases/latest` → **v0.3.7**（prerelease=false）；`releases/latest/download/latest.json` version = **0.3.7**；`channel-beta/latest.json` version 仍 **0.3.6-beta.1** 且 `pub_date` 仍 `2026-12-05T14:45:01Z`（beta 通道未被触碰）
+- [x] 签名与包内版本一致：`.sig` trusted comment `version:0.3.7`；包内 `CFBundleShortVersionString` / `CFBundleVersion` 均 **0.3.7**；`latest.json` 的 signature 与已发布 `.sig` 逐字节相同；包内 manifest `0.22.0 / 1.9.0 / v24.22.3`
+- [x] 资产可达性：`latest.json` / `.app.tar.gz` / `.app.tar.gz.sig` / 两个 `.dmg` / 两个 `.zip` / `SHA256SUMS` HEAD 全部 **200**；下载的 `.app.tar.gz` SHA256 `ff716c7d…0fb0` 与 `SHA256SUMS` 一致
+- [x] 发布记录：本清单 + [QA](QA-2026-11-01.md) + [ROADMAP](../ROADMAP.md) + [PLAN-2026-11-29](PLAN-2026-11-29.md) 事后补记
+- [ ] 子龙把更新通道切回「正式版」并在 App 内真实升到 0.3.7（顺便看下载速度，节点最快可到 5.6 MB/s）
+- [ ] `/Applications` 里验收副本（`0.3.7 (pi-web 0.22.0).app`、`0.3.5 (pi-web 0.21.0).app`、`backup-2209` 等）清理——等子龙发话

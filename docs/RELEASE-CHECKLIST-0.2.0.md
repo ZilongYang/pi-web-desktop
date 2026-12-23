@@ -441,3 +441,23 @@
 - [x] 发布记录：本清单 + [QA](QA-2026-11-01.md) + [ROADMAP](../ROADMAP.md) + [PLAN-2026-11-29](PLAN-2026-11-29.md) 事后补记
 - [ ] 子龙在 App 内检查更新应提示 **0.3.10**（`/Applications/Pi Web Desktop.app` 目前仍是 0.3.9 正式版；通道保持「正式版」即可）
 - [ ] `/Applications` 里副本（`0.3.8 (pi-web 0.22.1).app`、`0.3.9 (pi-web 0.22.2).app`、`0.3.10 (pi-web 0.23.0).app` 验收副本等）清理——等子龙发话
+
+## 0.3.11（正式版；内置 pi-web 0.24.1 / SDK 1.11.0 / Node 24.22.3）
+相对 0.3.10 只升级内置 pi-web（0.23.0 → 0.24.1，合并上游 0.24.0 + 0.24.1 共 45 个提交；SDK 1.10.0 → 1.11.0），Node 不变，壳侧只递增版本号 + 对齐 `menu.rs` 夹具。
+- [x] `sidecar.json`：`piWebVersion` `0.23.0` → **`0.24.1`**（`nodeVersion` 24.22.3 不动，0.24.1 engines 仍 `>=22.19.0`）；重抓后 `sidecar/manifest.json` = `0.24.1 / 1.11.0 / v24.22.3`，8 个 `@earendil-works/*` 全 1.11.0，**20631 文件** / 460,167,650 B ≈ 439MB（注：CI 打出的包内 manifest 记 20645 文件 / 460,618,542 B，环境差异，不影响版本）
+- [x] 壳版本号 `0.3.10` → **`0.3.11`**（`package.json` / `package-lock.json` 2 处 / `src-tauri/Cargo.toml` / `src-tauri/tauri.conf.json`）+ `Cargo.lock` 随 cargo 同步；`menu.rs` 夹具对齐成 app 0.3.11 / pi_web 0.24.1 / pi_sdk 1.11.0（两处断言）
+- [x] 折叠补丁 `scripts/patch-pi-web-collapse.mjs` 未改未删，0.24.1 上仍命中（chunk 换名为 `page-f9e18f4e4c2a174e.js`，7 个引用；旧 `042b885af1c0c1ce` 已清理，`.next` 下残留旧 hash 0）
+- [x] `npm run smoke` 全绿、`cargo test` **30 项**全过、`tauri build`（adhoc，461.33 MiB）、`smoke:app` **6/6 首次即全绿**
+- [x] 本机验收版隔离副本 `/Applications/Pi Web Desktop 0.3.11 (pi-web 0.24.1).app`（端口 30350、配置目录 `com.zilong.piweb.desktop-0311pw0241`，用 `PIWEB_CONFIG_DIR` 隔离）
+- [x] 子龙本机验收 **通过**（2026-12-23，item 13 答「验过就发 v0.3.11」）
+- [x] 提交 `71444a3` + push master（`cdf2dcb..71444a3`）→ 远端 master = `71444a3b11dd3c7539bb1375a69291f906467662`
+- [x] tag `v0.3.11`（附注 tag，**无 `-beta` 后缀**）并推送；远端 tag 对象 `bf4b8d9c76d89689aa2519cb291f6b950796632c` → 提交 `71444a3`
+- [x] ci `51269020392`（job 约 1m27s）/ release `51269145792` 成功（**attempt 2**，job 07:03:11Z → 07:12:42Z 约 9m31s；attempt 1 因 GitHub 托管 macOS arm64 runner 容量排队 15 分钟未分配到被 cancelled，非代码失败，子龙重跑 attempt 2），同提交 `71444a3`
+- [x] Release `v0.3.11` = **正式版**（`isPrerelease=false`、`isDraft=false`），8 资产齐全；GitHub Latest 从 v0.3.10 → **v0.3.11**
+- [x] Release notes 由 CI 占位文案换成中文正文（3152 字符：内置三版本 / 为什么壳升到 0.3.11 / 0.24.x 对外变化 / 验证 / 安装说明），`gh release edit` 后仍是正式版
+- [x] 通道核对：`releases/latest` → **v0.3.11**（prerelease=false、draft=false）；`releases/latest/download/latest.json` version = **0.3.11**（`pub_date` `2026-12-23T07:11:27Z`）；`channel-beta/latest.json` version 仍 **0.3.6-beta.1** 且 `pub_date` 仍 `2026-12-05T14:45:01Z`、该 `channel-beta` Release 的 `latest.json` 资产 `updated_at` 仍是 `2026-12-05T14:45:17Z`（beta 通道未被触碰）
+- [x] 签名与包内版本一致：`.sig` trusted comment `version:0.3.11`；包内 `CFBundleShortVersionString` / `CFBundleVersion` 均 **0.3.11**；`latest.json` 的 signature 与已发布 `.sig` 逐字节相同（436B）；包内 `Contents/Resources/pi-web/manifest.json` = `0.24.1 / 1.11.0 / v24.22.3`
+- [x] 资产可达性：`latest.json` / `.app.tar.gz` / `.app.tar.gz.sig` / 两个 `.dmg` / 两个 `.zip` / `SHA256SUMS` 逐个 `curl -sIL` 全部 **200**；下载的 `.app.tar.gz` SHA256 `6586e746…deee` 与 `SHA256SUMS` 一致（dmg 两行同为 `0e16b118…95bb`、zip 两行同为 `3b046815…81c3`，固定名与版本名是同一份文件）
+- [x] 发布记录：本清单 + [QA](QA-2026-11-01.md) + [ROADMAP](../ROADMAP.md) + [PLAN-2026-11-29](PLAN-2026-11-29.md) 事后补记
+- [ ] 子龙在 App 内检查更新应提示 **0.3.11**（`/Applications/Pi Web Desktop.app` 目前仍是 0.3.10 正式版；通道保持「正式版」即可）
+- [ ] `/Applications` 里副本（`0.3.10 (pi-web 0.23.0).app`、`0.3.11 (pi-web 0.24.1).app` 验收副本等）清理——等子龙发话

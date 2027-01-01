@@ -12,7 +12,7 @@
 - 仓库：<https://github.com/ZilongYang/pi-web-desktop>（MIT）
 - 最新正式版：**v0.3.13**（内置 pi-web **0.26.1** / pi SDK **1.12.0** / Node 24.22.3；相对 0.3.12 只升级内置 pi-web，壳侧递增版本号 + 对齐 `menu.rs` 夹具；2026-12-28 发布）
 - 测试通道最新：**v0.3.6-beta.1**（Pre-release，已被 v0.3.8 / v0.3.9 / v0.3.10 / v0.3.11 / v0.3.12 / v0.3.13 正式版覆盖；beta 通道清单仍指它）
-- 待验收：无（0.3.13 已于 2026-12-28 发正式版；隔离副本 `/Applications/Pi Web Desktop 0.3.13 (pi-web 0.26.1).app` 保留待清理）
+- 待验收：**v0.3.14**（内置 pi-web **0.27.0** / pi SDK **1.12.0** / Node 24.22.3；隔离副本 `/Applications/Pi Web Desktop 0.3.14 (pi-web 0.27.0).app`，配置目录 `com.zilong.piweb.desktop-0314pw0270`、端口 30353；已本地提交，未 push / tag / release）；0.3.13 隔离副本保留待清理
 - 平台：macOS 14+ arm64（Windows 代码路径已写、未验证；Linux 未做）
 
 ### 两条硬规则
@@ -103,6 +103,7 @@
 
 | 版本 | 内容 |
 |---|---|
+| 0.3.14 | 待验收：内置 pi-web 升 **0.27.0**（177 个提交的大版本，性能优化为主；pi SDK 仍 **1.12.0**，Node 保持 24.22.3，engines 仍 `>=22.19.0`）；上游新增**折叠代码块保留前三行**（#2420）、**模型列表按 provider 折叠**（#2398）、**会话菜单「复制到其他项目…」**（#2600）、长回复/长会话分段渲染、Prism/KaTeX/parser 按需加载等；壳侧递增版本号（0.3.13 → 0.3.14）+ 对齐 `menu.rs` 夹具；折叠补丁锚点未变（chunk 换名 `page-b70570e7fd103924.js`，7 个引用）；0.27.0 启动仍不写安装目录（两份预览文件 sha256/mtime 不变）。状态：**待验收** |
 | 0.3.13 | 正式版：内置 pi-web 升 **0.26.1**（合并 0.26.0 + 0.26.1，跨 63 个提交；pi SDK **1.12.0**，Node 保持 24.22.3）；上游 **0.26.1 启动不再写安装目录**（`0.25/0.26.0` 无法写安装目录会拒绝启动，`#2381`；密码与请求来源检查仍有效）、**拒绝同站其他来源 API 读取**（`#2328`）、**Markdown 预览目录**（工具栏列出标题可跳转，≥3 个标题显示，`#2382`）、**粘贴文件即附件**（复制到工作目录并插入引用，`#2314`）、终端默认跟随应用主题（`#2375`）、Markdown 选中文字引用/侧聊（`#2354`）、读写文件卡片按语言着色（`#2319`）、系统提示词面板、PageUp/PageDown 滚对话、侧边栏项目右键菜单/复制会话 ID、6+ 终端页面不卡（`#2329`）、升级 pi 1.12.0（`#2337`）；壳侧递增版本号（0.3.12 → 0.3.13）+ 对齐 `menu.rs` 夹具；折叠补丁锚点未变（chunk 换名 `page-1674ad0ae29d4aed.js`，7 个引用）。2026-12-28 子龙验收通过并发布为正式版（commit `e21c47d`，`ci` + `release` 双绿 attempt 2（attempt 1 因 macOS runner 容量排队被 cancel，各重跑 1 次），GitHub Latest = v0.3.13） |
 | 0.3.12 | 正式版：内置 pi-web 升 **0.25.0**（**安全更新**；pi SDK 仍 **1.11.0**），Node 保持 24.22.3；上游启动前把 `.next/prerender-manifest.json` 与 `.next/server/preview-props.json` 两份预览密钥同步轮换（任一失败不启动，`0f36ef55`）、子代理经扩展选内置 Bash/PowerShell 时不再继承 Pi Web 专用环境变量（含登录密码，`7d7d209a`）；新增长内容就地折叠（思考/工具卡片/自定义消息/压缩摘要标题滚动吸顶、代码块复制按钮留顶且点语言名折叠，#2271/#2272/#2274）、消息标签显示在聊天/小地图/分支、写入文件名旁复制绝对路径（#2247）、新会话草稿刷新后仍在（#2258）、登录过期后回原会话保留文字、撤回排队消息附图回输入框、搜索长会话跳较早消息、文件按数字排序、保存 API key 后立即可选模型；壳侧递增版本号（0.3.11 → 0.3.12）+ 对齐 `menu.rs` 夹具；折叠补丁锚点未变（chunk 换名 `page-374986f2f7757730.js`，7 个引用）。2026-12-25 子龙验收通过并发布为正式版（commit `27388e0`，`ci` + `release` 双绿 attempt 1，GitHub Latest = v0.3.12） |
 | 0.3.11 | 正式版：内置 pi-web 升 **0.24.1**（合并 0.24.0 + 0.24.1，pi SDK **1.11.0**），Node 保持 24.22.3；上游升级 pi 1.11.0（Claude Opus 5.6 / Sonnet 5.6 / Gemini Helium）、工具预设按项目记忆、```diff 补丁视图（#2173）、「开始使用」不再闪现（#2180）、独立扩展开关与通知开关、会话搜索/标题/滚动锚定修复、HTML 预览卡死修复、`@`/文件树/上传文件插入不带 `@` 的路径（#2202）等；壳侧递增版本号（0.3.10 → 0.3.11）+ 对齐 `menu.rs` 夹具；折叠补丁锚点未变（chunk 换名 `page-f9e18f4e4c2a174e.js`，7 个引用）。2026-12-23 子龙验收通过并发布为正式版（commit `71444a3`，`ci` + `release` 双绿，GitHub Latest = v0.3.11） |
@@ -132,9 +133,9 @@
 
 ## 下次继续
 
-当前状态：**v0.3.13 已发布为最新正式版**（内置 pi-web 0.26.1 / pi SDK 1.12.0 / Node 24.22.3，壳 0.3.13，2026-12-28）；`ci`（`52238769534`）/ `release`（`52238802490`）attempt 2 双绿（attempt 1 因 GitHub 托管 macOS arm64 runner 容量排队被 cancel，0 步开始，各 `gh run rerun` 1 次）、8 资产齐全、GitHub Latest = v0.3.13，正式通道清单 → 0.3.13，beta 通道清单未动（仍 0.3.6-beta.1）。`/Applications/Pi Web Desktop.app` 目前仍是 0.3.11 正式版；0.3.12 验收副本 `/Applications/Pi Web Desktop 0.3.12 (pi-web 0.25.0).app`、0.3.13 验收副本 `/Applications/Pi Web Desktop 0.3.13 (pi-web 0.26.1).app`（配置目录 `com.zilong.piweb.desktop-0313pw0261`、端口 30352）保留待清理。证据见 [QA 的 0.3.13 正式版发布记录](docs/QA-2026-11-01.md) 与 [发版清单](docs/RELEASE-CHECKLIST-0.2.0.md)。
+当前状态：**v0.3.14 验收候选待子龙验收**（内置 pi-web 0.27.0 / pi SDK 1.12.0 / Node 24.22.3，壳 0.3.14；已本地提交，未 push/tag/release；隔离副本 `/Applications/Pi Web Desktop 0.3.14 (pi-web 0.27.0).app`、配置目录 `com.zilong.piweb.desktop-0314pw0270`、端口 30353；验收证据见 [QA 的 2027-01-01 小节](docs/QA-2026-11-01.md)）。上一正式版为 **v0.3.13**（内置 pi-web 0.26.1 / pi SDK 1.12.0 / Node 24.22.3，壳 0.3.13，2026-12-28）；`ci`（`52238769534`）/ `release`（`52238802490`）attempt 2 双绿（attempt 1 因 GitHub 托管 macOS arm64 runner 容量排队被 cancel，0 步开始，各 `gh run rerun` 1 次）、8 资产齐全、GitHub Latest = v0.3.13，正式通道清单 → 0.3.13，beta 通道清单未动（仍 0.3.6-beta.1）。`/Applications/Pi Web Desktop.app` 目前仍是 0.3.11 正式版；0.3.12 验收副本 `/Applications/Pi Web Desktop 0.3.12 (pi-web 0.25.0).app`、0.3.13 验收副本 `/Applications/Pi Web Desktop 0.3.13 (pi-web 0.26.1).app`（配置目录 `com.zilong.piweb.desktop-0313pw0261`、端口 30352）保留待清理。证据见 [QA 的 0.3.13 正式版发布记录](docs/QA-2026-11-01.md) 与 [发版清单](docs/RELEASE-CHECKLIST-0.2.0.md)。
 
-1. **子龙在 App 内检查更新**（通道「正式版」）应提示 0.3.13；升完可发话清理副本（等子龙发话）
+1. **子龙本机验收 v0.3.14 候选**（重点：关于面板三版本、启动不写安装目录、折叠代码块保留前三行、模型列表按 provider 折叠、会话菜单「复制到其他项目…」）；通过后再 push / tag / 发版。另：App 内检查更新（通道「正式版」）仍应提示 0.3.13；升完可发话清理副本（等子龙发话）
 2. 节点实测（2026-12-05 23:06）：`rn01-hy2` 最快（45 秒持续 **5.6 MB/s**），`rn01-reality` 1.5 MB/s，其余 ≤220 KB/s；`auto` 组按**延迟**选节点，可能选到带宽差的节点——下载慢时先看 `proxy` 当前选中项
 3. 清理 `/Applications` 里的副本（`0.3.10 (pi-web 0.23.0).app`、`0.3.11 (pi-web 0.24.1).app`、`0.3.12 (pi-web 0.25.0).app`、`0.3.13 (pi-web 0.26.1).app` 验收副本、`backup-2209` 等）——等子龙发话；不得擅自删
 4. 下一轮升级：等上游 pi-web 新正式版（`gh release list -R agegr/pi-web`）再走「升级 → 本机验收 → tag 发版」
